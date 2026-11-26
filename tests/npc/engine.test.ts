@@ -3,6 +3,7 @@ import { decide, emptyMemory, isLegalProposal, roster } from "../../packages/npc
 import { estimate } from "../../packages/npc-engine/src/estimate";
 import { updateMemory } from "../../packages/npc-engine/src/memory";
 import { plan } from "../../packages/npc-engine/src/planning";
+import { transition } from "../../packages/game-contracts/src";
 import { observation } from "./fixtures";
 import type { Difficulty, NpcObservation } from "../../packages/game-contracts/src";
 
@@ -214,6 +215,26 @@ describe("NPC profiles", () =>
 
             expect(result.action).toEqual({ kind: "buy", stockKey: 8, quantity: 24_000 });
         }
+    });
+    it("Jamie sells into a better purchase while Sophie keeps her existing position", () =>
+    {
+        const base = observation();
+        const players = base.players.map((player) => player.id === base.selfId ? {
+            ...player, cash: 0, holdings: [{ stockKey: 7, quantity: 30_000 }, { stockKey: 8, quantity: 0 }],
+        } : player);
+        const cards = [{ id: "down", stockKey: 7, value: -1 }, { id: "up", stockKey: 8, value: 3 }];
+        const input = observation({
+            players, ownInsights: cards, catalog: cards, opponentDrawSize: 0, actionsRemaining: 2,
+        });
+        const memory = emptyMemory();
+        const profile = { personality: "jamie", difficulty: "hard" } as const;
+        const expectedSale = { kind: "sell", stockKey: 7, quantity: 30_000 } as const;
+
+        expect(decide(input, { ...profile, personality: "sophie" }, memory, "rebalance").action).toEqual({ kind: "pass" });
+        expect(decide(input, profile, memory, "rebalance").action).toEqual(expectedSale);
+        const next = observation({ ...input, ...transition(input, expectedSale), actionsRemaining: 1 });
+
+        expect(decide(next, profile, memory, "rebalance").action).toEqual({ kind: "buy", stockKey: 8, quantity: 24_000 });
     });
     it("updates bounded credibility once per settled period and retains the period-start leader", () =>
     {
