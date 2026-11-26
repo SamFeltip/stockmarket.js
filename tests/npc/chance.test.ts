@@ -20,8 +20,8 @@ async function fixture(kind: "loan" | "debenture" | "rights")
     const result = await setup(5, 1);
     const { t, sam } = result;
 
-    await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
-    await sam.mutation(api.npc.lobby.add, { code: "test" });
+    await sam.mutation(api.npc.lobby.add, { code: "test", personality: "ada" });
+    await sam.mutation(api.npc.lobby.add, { code: "test", personality: "morgan" });
     await sam.mutation(api.games.start, { code: "test" });
     const board = await sam.query(api.board.get, { code: "test" });
     const npc = board.players[1];
@@ -53,7 +53,7 @@ async function fixture(kind: "loan" | "debenture" | "rights")
 it("allows every personality and difficulty to play chance cards and checks exact ownership and target", () =>
 {
     const action = { kind: "government-loan", insightId: "own-card" } as const;
-    const input = observation({ chanceOffers: [{ action, amount: 10_000 }] });
+    const input = observation({ prices: [{ stockKey: 7, value: 0 }], chanceOffers: [{ action, amount: 10_000 }] });
     for (const personality of roster)
     {
         for (const difficulty of ["easy", "medium", "hard"] as const)
