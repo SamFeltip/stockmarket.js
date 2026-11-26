@@ -201,6 +201,20 @@ describe("NPC profiles", () =>
             ),
         ).toEqual({ kind: "pass" });
     });
+    it("Sophie takes the maximum legal lot of a lower-risk stock, even when every option can lose", () =>
+    {
+        const base = observation();
+        const ownInsights = [{ id: "own", stockKey: 8, value: -0.1 }];
+        const catalog = [...ownInsights, { id: "up", stockKey: 7, value: 6 }, { id: "down", stockKey: 7, value: -2 }];
+        const input = observation({ players: base.players.slice(0, 2), opponentDrawSize: 1, ownInsights, catalog });
+        for (const pack of ["classic", "frantic", "tech"] as const)
+        {
+            const result = decide(observation({ ...input, pack }), { personality: "sophie", difficulty: "hard" },
+                emptyMemory(), "all-in");
+
+            expect(result.action).toEqual({ kind: "buy", stockKey: 8, quantity: 24_000 });
+        }
+    });
     it("updates bounded credibility once per settled period and retains the period-start leader", () =>
     {
         const input: NpcObservation = observation({

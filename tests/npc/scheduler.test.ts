@@ -39,7 +39,7 @@ describe("NPC scheduler and privacy", () =>
         await vi.advanceTimersByTimeAsync(actionAnimationMs);
         expect((await sam.query(api.board.get, { code })).game.turn).toBe(1);
         await t.finishAllScheduledFunctions(vi.runAllTimers);
-        expect((await sam.query(api.board.get, { code })).game.turn).toBe(4);
+        expect((await sam.query(api.board.get, { code })).game.turn).toBe(2);
     });
 
     it("runs consecutive NPCs without a browser and stops at the human and reveal", async () =>
@@ -47,6 +47,8 @@ describe("NPC scheduler and privacy", () =>
         const { t, sam } = await setup(5, 1);
 
         await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+        await sam.mutation(api.npc.lobby.add, { code: "test" });
+        await sam.mutation(api.npc.lobby.add, { code: "test" });
         await sam.mutation(api.games.start, { code: "test" });
 
         for (let action = 0; action < 3; action++)
@@ -86,6 +88,7 @@ describe("NPC scheduler and privacy", () =>
         const { t, sam } = await setup(5, 1);
 
         await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+        await sam.mutation(api.npc.lobby.add, { code: "test" });
         await sam.mutation(api.games.start, { code: "test" });
         await sam.mutation(api.trading.play, { code: "test", expectedTurn: 0, expectedPeriod: 0 });
         const pending = (await t.run(async (context) => context.db.query("npcTurns").unique()))!;

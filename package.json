@@ -5,6 +5,7 @@
     "type": "module",
     "scripts": {
         "dev": "convex dev --start 'npm run dev:frontend'",
+        "dev:workspace": "convex dev --start \"node scripts/development-workspace.mjs\"",
         "dev:frontend": "vite --host 0.0.0.0",
         "backend": "convex dev",
         "build": "tsc --noEmit && npm run typecheck:npc && vite build",

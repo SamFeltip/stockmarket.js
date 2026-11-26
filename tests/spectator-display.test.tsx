@@ -38,7 +38,7 @@ describe("TV spectator display parity", () =>
         const { board } = await fixture();
         const populated = render(board);
         for (const text of ["Lobby code:", "Waiting for players to join (4 / 6)", "Game length", "<strong>6</strong><span>periods</span>",
-            "Launch Game", "Minimum 4 players required", "Scan the QR code", "Stockmarket!"])
+            "Launch Game", "Minimum 2 players required", "Scan the QR code", "Stockmarket!"])
         {
             expect(populated).toContain(text);
         }

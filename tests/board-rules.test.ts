@@ -2,6 +2,7 @@ import { skipDealtSuspensions } from "./game-setup";
 import { describe, expect, it } from "vitest";
 import { api } from "../convex/_generated/api";
 import { setup } from "./game-setup";
+import { packDefaultPeriods, packIds } from "../shared/packs";
 
 describe("Board-game rules", () =>
 {
@@ -42,21 +43,27 @@ describe("Board-game rules", () =>
             expect(board.player.holdings.find((holding) => holding.stockKey === 8)?.quantity).toBe(0);
         }
     });
-    it("requires four players before dealing or starting", async () =>
+    const testTwoPlayers = it.each(packIds);
+
+    testTwoPlayers("requires two players before dealing or starting %s", async (pack) =>
     {
         const { sam, bob } = await setup(5, 2);
 
+        await sam.mutation(api.games.setPack, { code: "test", pack });
+        await sam.mutation(api.games.setLength, { code: "test", periodCount: packDefaultPeriods(pack) - 1 });
         await bob.mutation(api.games.leave, { code: "test" });
-        await expect(sam.mutation(api.games.start, { code: "test" })).rejects.toThrow("At least four players");
+        await expect(sam.mutation(api.games.start, { code: "test" })).rejects.toThrow("At least 2 players");
         const waiting = await sam.query(api.board.get, { code: "test" });
 
         expect(waiting.game.status).toBe("waiting");
         expect(waiting.insights).toHaveLength(0);
         await bob.mutation(api.games.join, { code: "test" });
-        await expect(sam.mutation(api.games.start, { code: "test" })).rejects.toThrow("At least four players");
-        await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
         await sam.mutation(api.games.start, { code: "test" });
-        expect((await sam.query(api.board.get, { code: "test" })).game.status).toBe("playing");
+        const playing = await sam.query(api.board.get, { code: "test" });
+
+        expect(playing.game.status).toBe("playing");
+        expect(playing.players).toHaveLength(2);
+        expect(playing.insights.length).toBeGreaterThan(0);
     });
     it("accepts six through ten periods and rejects invalid lengths on creation and changes", async () =>
     {

@@ -6,7 +6,8 @@ it("allows only the waiting host to edit the selected NPC in that game", async (
 {
     const { sam, bob } = await setup(5, 2);
 
-    await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+    await sam.mutation(api.npc.lobby.add, { code: "test" });
+    await sam.mutation(api.npc.lobby.add, { code: "test" });
     const board = await sam.query(api.board.get, { code: "test" });
     const npc = board.players[2];
 

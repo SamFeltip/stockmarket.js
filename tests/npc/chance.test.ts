@@ -21,6 +21,7 @@ async function fixture(kind: "loan" | "debenture" | "rights")
     const { t, sam } = result;
 
     await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+    await sam.mutation(api.npc.lobby.add, { code: "test" });
     await sam.mutation(api.games.start, { code: "test" });
     const board = await sam.query(api.board.get, { code: "test" });
     const npc = board.players[1];
@@ -192,6 +193,7 @@ it("charges the exact Tech Rights Issue price without letting NPCs buy beyond th
 
     await sam.mutation(api.games.setPack, { code, pack: "tech" });
     await sam.mutation(api.npc.lobby.add, { code, required: true });
+    await sam.mutation(api.npc.lobby.add, { code });
     await sam.mutation(api.games.start, { code });
     const board = await sam.query(api.board.get, { code });
     const [, atBudget, belowBudget] = board.players;

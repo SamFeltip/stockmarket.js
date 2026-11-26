@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import { setup } from "../game-setup";
+import { roster } from "../../../stockmarket-shared/src/npc-catalog";
 
 beforeEach(() =>
 {
@@ -29,10 +30,10 @@ describe("NPC lobby contract", () =>
                     .mutation(api.games.join, { code: "test" });
             }
 
-            if (humans < 4)
+            if (humans === 1)
             {
                 await expect(sam.mutation(api.games.start, { code: "test" })).rejects.toThrow(
-                    "At least four",
+                    "At least 2",
                 );
             }
 
@@ -47,7 +48,7 @@ describe("NPC lobby contract", () =>
             await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
             let board = await sam.query(api.board.get, { code: "test" });
 
-            expect(board.players).toHaveLength(Math.max(4, humans));
+            expect(board.players).toHaveLength(Math.max(2, humans));
 
             while (board.players.length < 6)
             {
@@ -59,7 +60,8 @@ describe("NPC lobby contract", () =>
 
             expect(new Set(npcs.map((seat) => seat.name)).size).toBe(6 - humans);
             expect(
-                npcs.every((seat) => !seat.userId && seat.profileRoot.endsWith("profile.png")),
+                npcs.every((seat) => !seat.userId && roster.some((entry) =>
+                    entry.name === seat.name && entry.portrait === seat.profileRoot)),
             ).toBe(true);
             await expect(sam.mutation(api.npc.lobby.add, { code: "test" })).rejects.toThrow("full");
             await sam.mutation(api.games.start, { code: "test" });
@@ -77,6 +79,7 @@ describe("NPC lobby contract", () =>
         const { sam, t } = await setup(5, 1);
 
         await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+        await sam.mutation(api.npc.lobby.add, { code: "test" });
         const initial = await sam.query(api.board.get, { code: "test" });
 
         await sam.mutation(api.npc.lobby.setDifficulty, { code: "test", difficulty: "easy" });
@@ -106,7 +109,7 @@ describe("NPC lobby contract", () =>
     {
         const { t, sam, bob } = await setup(5, 2);
 
-        await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+        await sam.mutation(api.npc.lobby.add, { code: "test" });
         await sam.mutation(api.games.leave, { code: "test" });
         const board = await bob.query(api.board.get, { code: "test" });
 

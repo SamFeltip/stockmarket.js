@@ -10,7 +10,7 @@ import { setup } from "../game-setup";
 
 it("renders the manual Add NPC tile, per-NPC controls and launch tooltip without the removed copy", async () =>
 {
-    const { sam, bob } = await setup(5, 2);
+    const { sam, bob } = await setup(5, 1);
     const client = new ConvexReactClient("https://npc-ui-test.invalid");
     const render = (board: Awaited<ReturnType<typeof sam.query<typeof api.board.get>>>) =>
         renderToStaticMarkup(
@@ -23,13 +23,15 @@ it("renders the manual Add NPC tile, per-NPC controls and launch tooltip without
     const empty = render(await sam.query(api.board.get, { code: "test" }));
 
     expect(empty).toContain("npc-add-tile");
-    expect(empty).toContain("data-bs-title=\"minimum 4 players required\"");
+    expect(empty).toContain("data-bs-title=\"minimum 2 players required\"");
     expect(empty).not.toContain("Add required NPCs");
     expect(empty).not.toContain("Difficulty improves");
     expect(empty).not.toContain("Add 2 NPCs or invite");
-    expect(empty).not.toContain("At least four players are required");
+    expect(empty).not.toContain("At least 2 players are required");
     expect(empty).toContain("disabled=\"\">Launch Game");
     await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+    await sam.mutation(api.npc.lobby.add, { code: "test" });
+    await bob.mutation(api.games.join, { code: "test" });
     const host = render(await sam.query(api.board.get, { code: "test" }));
 
     expect(host).toContain("Add NPC");
@@ -63,12 +65,14 @@ it("shows the NPC portrait and identity inside its portfolio without any private
 {
     const { sam } = await setup(5, 1);
 
-    await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+    await sam.mutation(api.npc.lobby.add, { code: "test", personality: "sophie" });
     await sam.mutation(api.games.start, { code: "test" });
     const board = await sam.query(api.board.get, { code: "test" });
     const npc = board.players[1];
     const html = renderToStaticMarkup(<Portfolio board={board} player={npc} />);
 
+    expect(npc.name).toBe("Sophie Stakes It All");
+    expect(npc.profileRoot).toBe("/static/imgs/aiony.jpg");
     expect(html).toContain(`<h3 class="text-black">${npc.name}</h3>`);
     expect(html.indexOf(npc.name)).toBeGreaterThan(html.indexOf("id=\"portfolio\""));
     expect(html).toContain(npc.profileRoot);

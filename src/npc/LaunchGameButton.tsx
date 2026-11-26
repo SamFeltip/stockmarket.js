@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react";
 import { bootstrapTooltip } from "../bootstrap";
+import { minimumPlayers } from "../../shared/rules";
+
+const launchHint = `minimum ${minimumPlayers} players required`;
+
 export function LaunchGameButton({
     disabled,
     onLaunch,
@@ -17,7 +21,7 @@ export function LaunchGameButton({
             return;
         }
 
-        const tooltip = bootstrapTooltip(target.current, "minimum 4 players required");
+        const tooltip = bootstrapTooltip(target.current, launchHint);
 
         return () =>
         {
@@ -31,11 +35,11 @@ export function LaunchGameButton({
             className="launch-game-tooltip"
             role={disabled ? "button" : undefined}
             tabIndex={disabled ? 0 : undefined}
-            aria-label={disabled ? "Launch Game: minimum 4 players required" : undefined}
+            aria-label={disabled ? `Launch Game: ${launchHint}` : undefined}
             aria-disabled={disabled}
             data-bs-toggle="tooltip"
             data-bs-custom-class="launch-game-help"
-            data-bs-title="minimum 4 players required"
+            data-bs-title={launchHint}
         >
             <button
                 type="button"

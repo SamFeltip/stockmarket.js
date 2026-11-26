@@ -94,6 +94,7 @@ it("records one fallback pass for a malformed proposal and ignores a deleted gam
     const { t, sam } = await setup(5, 1);
 
     await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+    await sam.mutation(api.npc.lobby.add, { code: "test" });
     await sam.mutation(api.games.start, { code: "test" });
     await sam.mutation(api.trading.play, { code: "test", expectedTurn: 0, expectedPeriod: 0 });
     vi.mocked(engine.decide).mockReturnValue({
@@ -215,6 +216,7 @@ it("uses the current NPC's individual difficulty without changing its neighbours
     const { t, sam } = await setup(5, 1);
 
     await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
+    await sam.mutation(api.npc.lobby.add, { code: "test" });
     const waiting = await sam.query(api.board.get, { code: "test" });
 
     await sam.mutation(api.npc.lobby.setDifficulty, {

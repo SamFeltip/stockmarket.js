@@ -56,7 +56,7 @@ describe("Web spectator host", () =>
         expect(empty?.players).toEqual([]);
         expect(empty?.canControl).toBe(true);
         expect((await t.query(api.tv.board, { code: "display" }))?.canControl).toBe(false);
-        await expect(sam.mutation(api.games.start, { code: "display" })).rejects.toThrow("four players");
+        await expect(sam.mutation(api.games.start, { code: "display" })).rejects.toThrow("2 players");
 
         await bob.mutation(api.games.join, { code: "display" });
         await bob.mutation(api.games.leave, { code: "display" });
@@ -130,7 +130,7 @@ describe("Web spectator host", () =>
         const board = (await sam.query(api.tv.board, { code: "npc-display" }))!;
         const npc = board.players.find((player) => player.kind === "npc")!;
 
-        expect(board.players).toHaveLength(4);
+        expect(board.players).toHaveLength(2);
         expect(npc.npcDifficulty).toBe("medium");
         await sam.mutation(api.npc.lobby.setDifficulty, { code: "npc-display", playerId: npc.id, difficulty: "hard" });
         expect((await bob.query(api.board.get, { code: "npc-display" })).players
@@ -156,7 +156,7 @@ describe("Web spectator host", () =>
         await sam.mutation(api.games.start, { code: "all-npcs" });
         const board = (await sam.query(api.tv.board, { code: "all-npcs" }))!;
 
-        expect(board.players).toHaveLength(4);
+        expect(board.players).toHaveLength(2);
         expect(board.players.every((player) => player.kind === "npc")).toBe(true);
         expect(board.game.status).toBe("playing");
         expect(board.canControl).toBe(true);

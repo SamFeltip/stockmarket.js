@@ -23,7 +23,7 @@ Use the parent workspace's [setup guide](https://github.com/SamFeltip/stockmarke
 
 - Username/password sign-up, five original profile pictures, sign-in and sign-out.
 - Original routes: `/`, `/login`, `/signup`, `/logout`, `/games`, `/games/new`, `/games/show/:code`, `/users`, `/users/show/:id`, `/insights`.
-- Case-insensitive lobby codes, four to six players (including NPCs), host-controlled six-to-ten-period game length and launch, live lobby updates.
+- Case-insensitive lobby codes, two to six players (including NPCs), host-controlled six-to-ten-period game length and launch, live lobby updates.
 - £60,000 starting cash; all six original stocks, prices, volatility and SQL insight templates; ten private insights per player per period.
 - Rotating turns with three actions per player per period and a new opening seat each period; buying/selling positive multiples of 1,000 shares; 200,000 shares per company (10 million in Frantic); passing; investor lists and portfolio rankings.
 - Private insights, stock/player tabs, special insight display, activity feed, mobile offcanvas/menu and trade notifications.
@@ -98,7 +98,7 @@ The requested full schema-and-data SQL export and a separate schema-only referen
 
 Open `/spectate/:code` to watch a game without joining it or signing in. The home screen also has a Spectate button next to Join. The display shows public prices, portfolios, trade activity, round reveals, and final standings, with a QR code for players to join on their phones.
 
-Enable **Spectate** when creating a game to host from this display without taking a player seat. The signed-in creator launches the game after at least four players join and advances periods from the round summary. Reopen the same spectator URL while signed in as the creator to resume hosting. Other viewers remain read-only; private insights and hold-stock decisions stay with players. Leaving the display does not end the game.
+Enable **Spectate** when creating a game to host from this display without taking a player seat. The signed-in creator launches the game after at least two player seats are filled and advances periods from the round summary. Reopen the same spectator URL while signed in as the creator to resume hosting. Other viewers remain read-only; private insights and hold-stock decisions stay with players. Leaving the display does not end the game.
 
 Deploy the backend and frontend together: the creation mutation accepts the optional `spectate` flag, and the public board includes a viewer-specific `canControl` permission.
 

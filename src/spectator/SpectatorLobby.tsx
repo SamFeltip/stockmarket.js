@@ -1,6 +1,7 @@
 import { PackControl } from "../PackControl";
 import { GameLengthControl } from "../GameLengthControl";
 import { gamePeriodCount, type Pack } from "../../shared/packs";
+import { minimumPlayers } from "../../shared/rules";
 import { Link } from "react-router-dom";
 import { Alert } from "../shared";
 import { JoinCard } from "./Dashboard";
@@ -47,12 +48,12 @@ export function SpectatorLobby({ board, phoneUrl, busy, error, onStart, onPack, 
                     <div className="lobby-actions">
                         <Link className="btn btn-secondary" to="/">Back</Link>
                         {board.canControl && (
-                            <button className="btn btn-primary" disabled={busy || board.players.length < 4} onClick={onStart}>
+                            <button className="btn btn-primary" disabled={busy || board.players.length < minimumPlayers} onClick={onStart}>
                                 {busy ? "Starting…" : "Launch Game"}
                             </button>
                         )}
                     </div>
-                    <p className="lobby-hint">{board.canControl ? "Minimum 4 players required" : "The host can launch the game on their display."}</p>
+                    <p className="lobby-hint">{board.canControl ? `Minimum ${minimumPlayers} players required` : "The host can launch the game on their display."}</p>
                 </section>
                 <div className="lobby-join">
                     <JoinCard code={game.code} phoneUrl={phoneUrl} waiting />

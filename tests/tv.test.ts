@@ -20,8 +20,8 @@ describe("TV spectator integration", () =>
 
         expect(waiting?.players).toEqual([]);
         expect(waiting?.stocks).toHaveLength(6);
-        await expect(t.mutation(api.tv.start, { code: "tv-night", token })).rejects.toThrow("four players");
-        const ids = await t.run(async (context) => Promise.all(["Sam", "Alex", "Pat", "Robin"].map((name) =>
+        await expect(t.mutation(api.tv.start, { code: "tv-night", token })).rejects.toThrow("2 players");
+        const ids = await t.run(async (context) => Promise.all(["Sam", "Alex"].map((name) =>
             context.db.insert("users", { name, profileRoot: "" }))));
         const clients = ids.map((id) => t.withIdentity({ subject: `${id}|session` }));
         for (const client of clients)
@@ -38,7 +38,7 @@ describe("TV spectator integration", () =>
         const playing = await t.query(api.tv.board, { code: "tv-night" });
 
         expect(playing?.game.status).toBe("playing");
-        expect(playing?.players).toHaveLength(4);
+        expect(playing?.players).toHaveLength(2);
         expect(playing?.game.currentPlayerId).toBe(playing?.players[0].id);
         expect(playing?.game.periodCount).toBe(6);
         await expect(t.mutation(api.tv.start, { code: "tv-night", token })).rejects.toThrow("already started");
