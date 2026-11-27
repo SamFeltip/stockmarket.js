@@ -3,6 +3,7 @@ import { rulesForPack } from "../shared/packs";
 import { lastItem } from "../shared/rules";
 import { money } from "./shared";
 import type { Board, Player } from "./display-types";
+import type { ChartTrade } from "./price-history";
 
 type Event = NonNullable<Board["portfolioEvents"]>[number];
 type Worth = Record<string, number | undefined>;
@@ -34,6 +35,25 @@ const tradeKey = (id: string, period: number, stockKey?: number, quantity?: numb
 const tradeSide = (quantity?: number): Side => quantity ? (quantity > 0 ? "buy" : "sell") : "card";
 const tradeDescription = (name: string, quantity: number) =>
     `${quantity > 0 ? "Bought" : "Sold"} ${Math.abs(quantity).toLocaleString("en-GB")} ${name} shares`;
+
+function tradePlayerId(trade: ChartTrade, players: Player[])
+{
+    if (trade.playerId)
+    {
+        return trade.playerId;
+    }
+
+    // Older trades recorded the public name and portrait instead of the seat ID.
+    const candidates = players.filter((player) =>
+        player.name === trade.title && player.profileRoot === trade.imageRoot);
+
+    return candidates.length === 1 ? candidates[0]._id : undefined;
+}
+
+export function selectedPlayerTrades(board: Board, playerId: string | null)
+{
+    return (board.trades ?? []).filter((trade) => tradePlayerId(trade, board.players) === playerId);
+}
 
 function eventMarker(event: Event, position: number, playerCount: number, stock?: Board["stocks"][number]): PortfolioMarker
 {
@@ -154,10 +174,7 @@ export function portfolioHistory(board: Board)
     for (const [index, trade] of (board.trades ?? []).entries())
     {
         const stock = stocks.get(trade.stockKey);
-        // Older records stored the public name and portrait instead of the seat ID.
-        const candidates = trade.playerId ? [] : board.players.filter((player) =>
-            player.name === trade.title && player.profileRoot === trade.imageRoot);
-        const playerId = trade.playerId ?? (candidates.length === 1 ? candidates[0]._id : undefined);
+        const playerId = tradePlayerId(trade, board.players);
         if (!stock || !playerId)
         {
             continue;

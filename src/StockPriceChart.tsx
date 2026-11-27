@@ -5,6 +5,7 @@ import { chartDateAxis, chartRoundCount, chartSeries } from "./price-history";
 import type { ChartPoint, ChartTrade } from "./price-history";
 import type { Board, Stock } from "./display-types";
 import { periodLabel, tooltipLabel, tradeLabel, tradeMarkerLayout, TradeStack } from "./TradeMarkers";
+import { chartTooltipStyle } from "./chart-tooltip";
 import { PeriodBands } from "./PeriodBands";
 import { presentationForPack } from "./pack-presentation";
 
@@ -13,12 +14,9 @@ const dateChartMargin = { ...chartMargin, right: 38 };
 const priceAxisWidth = 48;
 const emptyTrades: ChartTrade[] = [];
 const priceLabel = (value: number) => `£${value.toFixed(2)}`;
-const tooltipStyle = {
-    background: "white", color: "#17251c", border: "1px solid #adb5aa", padding: "0.4rem",
-    fontSize: "0.8rem", maxWidth: "min(12rem, 55vw)", whiteSpace: "normal",
-} as const;
 
 interface TouchSelection { point: ChartPoint; left: number }
+interface StockTouchSelection { stockKey: number; selection: TouchSelection | null }
 
 function ChartTouchArea({ data, rounds, onSelect }: {
     data: ChartPoint[]; rounds: number; onSelect: (selection: TouchSelection) => void;
@@ -82,13 +80,16 @@ function ChartTouchArea({ data, rounds, onSelect }: {
     );
 }
 
-export default function StockPriceChart({ game, stock, trades = emptyTrades }: {
-    game: Board["game"]; stock: Stock; trades?: ChartTrade[];
+export default function StockPriceChart({ game, stock, trades = emptyTrades, comparisonStocks }: {
+    game: Board["game"]; stock: Stock; trades?: ChartTrade[]; comparisonStocks?: Stock[];
 })
 {
     const chart = useRef<HTMLDivElement>(null);
     const [chartSize, setChartSize] = useState({ width: 0, height: 0 });
-    const [touch, setTouch] = useState<TouchSelection | null>();
+    const [touchState, setTouchState] = useState<StockTouchSelection>();
+    const touch = touchState?.stockKey === stock.key ? touchState.selection : undefined;
+    const comparisonSeries = useMemo(() => comparisonStocks?.filter((item) => item.display)
+        .map((item) => chartSeries(game, item.key, trades)), [game, comparisonStocks, trades]);
     const data = useMemo(() => chartSeries(game, stock.key, trades), [game, stock.key, trades]);
     const known = data.filter((point) => point.value !== null);
     const hasOnePrice = known.filter((point) => !point.trades).length === 1;
@@ -101,7 +102,16 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades }: {
     const margin = dateAxis ? dateChartMargin : chartMargin;
     const plotWidth = chartSize.width - priceAxisWidth - margin.right;
     const markers = tradeMarkerLayout(data, plotWidth, chartSize.height, roundCount);
-    const tooltipHeight = Math.max(36, chartSize.height - 12);
+    const padding = { ...markers.padding };
+    for (const series of comparisonSeries ?? [])
+    {
+        const layout = tradeMarkerLayout(series, plotWidth, chartSize.height, roundCount);
+
+        padding.top = Math.max(padding.top, layout.padding.top);
+        padding.bottom = Math.max(padding.bottom, layout.padding.bottom);
+    }
+
+    const tooltipStyle = chartTooltipStyle(chartSize.height);
 
     useEffect(() =>
     {
@@ -109,7 +119,7 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades }: {
         {
             if (event.target instanceof Node && !chart.current?.contains(event.target))
             {
-                setTouch((current) => current === undefined ? undefined : null);
+                setTouchState((current) => current?.selection ? { ...current, selection: null } : current);
             }
         }
 
@@ -125,12 +135,12 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades }: {
                 className="stock-price-chart"
                 aria-label={`${stock.name} price per share by period`}
                 style={{ position: "relative", touchAction: "pan-y" }}
-                onFocus={() => setTouch(undefined)}
+                onFocus={() => setTouchState(undefined)}
                 onPointerMove={(event) =>
                 {
                     if (event.pointerType === "mouse" && touch !== undefined)
                     {
-                        setTouch(undefined);
+                        setTouchState(undefined);
                     }
                 }}
             >
@@ -160,13 +170,13 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades }: {
                             tickLine={false}
                             axisLine={false}
                             width={priceAxisWidth}
-                            padding={markers.padding}
+                            padding={padding}
                             tick={{ fontSize: 10 }}
                         />
                         <Tooltip
                             active={touch === undefined ? undefined : false}
                             isAnimationActive={false}
-                            contentStyle={{ ...tooltipStyle, maxHeight: tooltipHeight, overflowY: "auto", overscrollBehavior: "contain" }}
+                            contentStyle={tooltipStyle}
                             wrapperStyle={{ pointerEvents: "auto" }}
                             labelFormatter={(label) =>
                             {
@@ -202,7 +212,11 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades }: {
                             isAnimationActive={false}
                         />
                         {touch && <ReferenceLine x={touch.point.round} stroke="#70845b" />}
-                        <ChartTouchArea data={data} rounds={roundCount} onSelect={setTouch} />
+                        <ChartTouchArea
+                            data={data}
+                            rounds={roundCount}
+                            onSelect={(selection) => setTouchState({ stockKey: stock.key, selection })}
+                        />
                     </LineChart>
                 </ResponsiveContainer>
                 {touch && touch.point.value !== null && (
@@ -210,8 +224,7 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades }: {
                         className="stock-chart-touch-tooltip"
                         role="status"
                         style={{
-                            ...tooltipStyle, position: "absolute", top: "0.25rem", maxHeight: tooltipHeight,
-                            overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y",
+                            ...tooltipStyle, position: "absolute", top: "0.25rem", touchAction: "pan-y",
                             left: `clamp(0.25rem, ${touch.left + 8}px, calc(100% - min(12rem, 55vw) - 0.25rem))`,
                         }}
                     >
@@ -220,7 +233,7 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades }: {
                     </div>
                 )}
             </div>
-            {hasOnePrice && <p className="stock-chart-hint">More prices appear after each round settles.</p>}
+            {hasOnePrice && game.status !== "finished" && <p className="stock-chart-hint">More prices appear after each round settles.</p>}
             <div className="visually-hidden">
                 <table>
                     <caption>{`${stock.name} price history`}</caption>

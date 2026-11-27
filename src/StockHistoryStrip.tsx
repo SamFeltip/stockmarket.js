@@ -2,11 +2,11 @@ import { StockHistoryChart } from "./StockHistoryChart";
 import { stockHistory } from "./stock-history";
 import type { Board, Stock } from "./display-types";
 
-function HistoryCard({ board, stock, selected, onSelect }: {
-    board: Board; stock: Stock; selected: boolean; onSelect: (stockKey: number) => void;
+function HistoryCard({ game, stock, selected, onSelect, trades }: {
+    game: Board["game"]; stock: Stock; selected: boolean; onSelect: (stockKey: number) => void; trades: Board["trades"];
 })
 {
-    const history = stockHistory(board.game, stock.key, false, board.trades);
+    const history = stockHistory(game, stock.key, false, trades);
 
     return (
         <button
@@ -36,8 +36,8 @@ function HistoryCard({ board, stock, selected, onSelect }: {
     );
 }
 
-export function StockHistoryStrip({ board, stockKey, onSelect }: {
-    board: Board; stockKey: number | null; onSelect: (stockKey: number) => void;
+export function StockHistoryStrip({ board, stockKey, onSelect, trades }: {
+    board: Board; stockKey: number | null; onSelect: (stockKey: number) => void; trades: Board["trades"];
 })
 {
     return (
@@ -46,7 +46,8 @@ export function StockHistoryStrip({ board, stockKey, onSelect }: {
                 {board.stocks.filter((stock) => stock.display).map((stock) => (
                     <HistoryCard
                         key={stock.key}
-                        board={board}
+                        game={board.game}
+                        trades={trades}
                         stock={stock}
                         selected={stock.key === stockKey}
                         onSelect={onSelect}

@@ -1,6 +1,6 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { netWorthLabel } from "./portfolio-history";
+import { netWorthLabel, selectedPlayerTrades } from "./portfolio-history";
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
 import { StockHistoryStrip } from "./StockHistoryStrip";
 import type { Board } from "./display-types";
@@ -15,6 +15,8 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
     const [stockKey, setStockKey] = useState<number | null>(null);
     const chart = useRef<HTMLElement>(null);
     const stock = board.stocks.find((item) => item.key === stockKey);
+    const trades = useMemo(() => selectedPlayerTrades(board, selectedId), [board, selectedId]);
+    const chartTitle = stock ? `${stock.name} price over time` : "Net worth over time";
 
     return (
         <div className="game-results card card-green text-center">
@@ -29,7 +31,7 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
                             <button
                                 type="button"
                                 className="result-player-button"
-                                aria-pressed={!stock && selectedId === player._id}
+                                aria-pressed={selectedId === player._id}
                                 aria-controls="results-main-chart"
                                 onClick={() =>
                                 {
@@ -53,15 +55,15 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
                     className="results-main-chart bg-white text-black rounded"
                     aria-label="Game history"
                 >
-                    <h2 aria-live="polite">{stock ? `${stock.name} price over time` : "Net worth over time"}</h2>
+                    <h2 aria-live="polite" title={chartTitle}>{chartTitle}</h2>
                     {stock
                         ? (
                             <Suspense fallback={<p role="status">Loading price chart…</p>}>
                                 <StockPriceChart
-                                    key={stock.key}
                                     game={board.game}
                                     stock={stock}
-                                    trades={board.trades}
+                                    trades={trades}
+                                    comparisonStocks={board.stocks}
                                 />
                             </Suspense>
                         )
@@ -71,11 +73,12 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
             <StockHistoryStrip
                 board={board}
                 stockKey={stockKey}
+                trades={trades}
                 onSelect={(key) =>
                 {
                     setStockKey(key);
 
-                    if (chart.current && chart.current.getBoundingClientRect().top < 0)
+                    if (!stock && chart.current && chart.current.getBoundingClientRect().top < 0)
                     {
                         chart.current.scrollIntoView({ block: "start" });
                     }
