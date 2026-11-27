@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, usePlotArea, useXAxisScale, useYAxisScale, XAxis, YAxis, ZIndexLayer } from "recharts";
 import { PeriodBands } from "./PeriodBands";
 import { TradeStack } from "./TradeMarkers";
@@ -20,6 +20,7 @@ function PortfolioAnnotations({ players, selectedId, history, onTooltip }: {
     players: Player[]; selectedId: string | null; history: History; onTooltip: (tooltip: TradeTooltip | null) => void;
 })
 {
+    const avatarClip = useId();
     const plot = usePlotArea();
     const scaleX = useXAxisScale();
     const scaleY = useYAxisScale();
@@ -42,6 +43,11 @@ function PortfolioAnnotations({ players, selectedId, history, onTooltip }: {
 
     return (
         <ZIndexLayer zIndex={700}>
+            <defs>
+                <clipPath id={avatarClip} clipPathUnits="objectBoundingBox">
+                    <circle cx={0.5} cy={0.5} r={0.5} />
+                </clipPath>
+            </defs>
             {markers.flatMap((player) => history.rows.map(({ round, worth }) =>
             {
                 const trades = history.trades.get(`${player._id}:${round}`);
@@ -116,6 +122,7 @@ function PortfolioAnnotations({ players, selectedId, history, onTooltip }: {
                             width={14}
                             height={14}
                             className="portfolio-end-avatar"
+                            clipPath={`url(#${avatarClip})`}
                             preserveAspectRatio="xMidYMid slice"
                         />
                         <text

@@ -57,7 +57,6 @@ main:has(> .game-results) { justify-content: flex-start !important; overflow: vi
 .results-main-chart :is(.results-chart, .stock-price-chart) { flex: 1 1 0; min-height: 0; min-width: 0; height: auto; }
 .results-chart { position: relative; }
 .results-history-note { font-size: 0.8rem; margin: 0 0 0.125rem; }
-.portfolio-end-avatar { clip-path: circle(50%) fill-box; }
 .portfolio-trade-marker { cursor: pointer; }
 .portfolio-trade-tooltip {
     position: absolute;
