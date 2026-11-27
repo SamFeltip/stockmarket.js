@@ -178,8 +178,21 @@ export async function netWorthHistory(context: QueryContext, game: Document_<"ga
         return undefined;
     }
 
-    const summaries = await context.db.query("periodSummaries").withIndex("by_game_period",
-        (q) => q.eq("gameId", game._id)).collect();
+    const [summaries, feed] = await Promise.all([
+        context.db.query("periodSummaries").withIndex("by_game_period", (q) => q.eq("gameId", game._id)).collect(),
+        context.db.query("feed").withIndex("by_game_chart_period",
+            (q) => q.eq("gameId", game._id).gte("chartPeriod", 0)).collect(),
+    ]);
 
-    return summaries.flatMap(({ period, netWorth }) => netWorth ? [{ round: period + 1, netWorth }] : []);
+    const portfolioHistory = summaries.flatMap(({ period, netWorth }) =>
+        netWorth ? [{ round: period + 1, netWorth }] : []);
+    const portfolioEvents = feed.flatMap((item) =>
+    {
+        const { _id: id, period, playerId, portfolio, stockKey, quantity, message, cashBonus } = item;
+
+        return playerId && portfolio
+            ? [{ id, period, playerId, ...portfolio, stockKey, quantity, message, cashBonus }] : [];
+    });
+
+    return { portfolioHistory, portfolioEvents };
 }

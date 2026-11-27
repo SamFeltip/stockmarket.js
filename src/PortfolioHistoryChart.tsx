@@ -1,23 +1,22 @@
 import { useId, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, usePlotArea, useXAxisScale, useYAxisScale, XAxis, YAxis, ZIndexLayer } from "recharts";
+import { PortfolioRoundTable } from "./PortfolioRoundTable";
 import { PeriodBands } from "./PeriodBands";
-import { TradeStack } from "./TradeMarkers";
-import { netWorthLabel, portfolioHistory, seriesKey } from "./portfolio-history";
+import { changeLabel, netWorthLabel, portfolioHistory, seriesKey, type PortfolioMarker } from "./portfolio-history";
 import type { Board, Player } from "./display-types";
-import type { ChartTrade } from "./price-history";
 
 const axisMoney = new Intl.NumberFormat("en-GB", {
     style: "currency", currency: "GBP", notation: "compact", maximumFractionDigits: 1,
 });
 const margin = { top: 22, right: 100, bottom: 4, left: 0 };
-const markerLayout = { size: 15, spacing: 1, stride: 8, padding: { top: 24, bottom: 24 } };
+const markerColours = { buy: "#198754", sell: "#c5283d", card: "#886111" };
 const lineColour = (id: string, selectedId: string | null) => selectedId === id ? "#176dc1" : "#727b82";
 
 type History = ReturnType<typeof portfolioHistory>;
-interface TradeTooltip { player: Player; round: number; value: number; trades: ChartTrade[] }
+interface EventTooltip { player: Player; marker: PortfolioMarker }
 
 function PortfolioAnnotations({ players, selectedId, history, onTooltip }: {
-    players: Player[]; selectedId: string | null; history: History; onTooltip: (tooltip: TradeTooltip | null) => void;
+    players: Player[]; selectedId: string | null; history: History; onTooltip: (tooltip: EventTooltip | null) => void;
 })
 {
     const avatarClip = useId();
@@ -38,8 +37,9 @@ function PortfolioAnnotations({ players, selectedId, history, onTooltip }: {
         return y === undefined ? [] : [{ player, y }];
     }).sort((a, b) => a.y - b.y);
     let nextY = plot.y + spacing / 2;
-    const markers = [...players.filter((player) => player._id !== selectedId),
-        ...players.filter((player) => player._id === selectedId)];
+    const playersById = new Map<string, Player>(players.map((player) => [player._id, player]));
+    const markers = [...history.markers.filter((marker) => marker.playerId !== selectedId),
+        ...history.markers.filter((marker) => marker.playerId === selectedId)];
 
     return (
         <ZIndexLayer zIndex={700}>
@@ -48,25 +48,25 @@ function PortfolioAnnotations({ players, selectedId, history, onTooltip }: {
                     <circle cx={0.5} cy={0.5} r={0.5} />
                 </clipPath>
             </defs>
-            {markers.flatMap((player) => history.rows.map(({ round, worth }) =>
+            {markers.map((marker) =>
             {
-                const trades = history.trades.get(`${player._id}:${round}`);
-                const value = worth[player._id];
-                const x = scaleX(round);
-                const y = value === undefined ? undefined : scaleY(value);
-                if (!trades || value === undefined || x === undefined || y === undefined)
+                const player = playersById.get(marker.playerId);
+                const x = scaleX(marker.position);
+                const y = scaleY(marker.value);
+                if (!player || x === undefined || y === undefined)
                 {
                     return null;
                 }
 
-                const details = { player, round, value, trades };
+                const details = { player, marker };
+                const top = marker.side === "sell" ? y + 2 : y - 17;
 
                 return (
                     <g
-                        key={`${player._id}:${round}`}
+                        key={marker.id}
                         role="button"
                         tabIndex={0}
-                        aria-label={`Show ${player.name}'s trades in round ${round}`}
+                        aria-label={`${player.name}, round ${marker.round}, ${marker.label}`}
                         className="portfolio-trade-marker"
                         onFocus={() => onTooltip(details)}
                         onBlur={() => onTooltip(null)}
@@ -99,11 +99,21 @@ function PortfolioAnnotations({ players, selectedId, history, onTooltip }: {
                             }
                         }}
                     >
-                        <rect x={x - 11} y={y - 23} width={22} height={46} fill="transparent" />
-                        <TradeStack trades={trades} x={x} y={y} layout={markerLayout} />
+                        <rect x={x - 9} y={top - 3} width={18} height={21} fill="transparent" />
+                        <image href={marker.imageRoot} x={x - 7.5} y={top} width={15} height={15} />
+                        <rect
+                            data-trade-side={marker.side}
+                            x={x - 7}
+                            y={top + 0.5}
+                            width={14}
+                            height={14}
+                            rx={2}
+                            fill="none"
+                            stroke={markerColours[marker.side]}
+                        />
                     </g>
                 );
-            }))}
+            })}
             {labels.map(({ player, y }, index) =>
             {
                 const latestY = plot.y + plot.height - (labels.length - index - 0.5) * spacing;
@@ -147,9 +157,11 @@ export function PortfolioHistoryChart({ board, players, selectedId }: {
 })
 {
     const history = useMemo(() => portfolioHistory(board), [board]);
-    const { rows, lastRound, complete } = history;
+    const { rows, boundaries, lastRound, complete } = history;
     const [width, setWidth] = useState(0);
-    const [tooltip, setTooltip] = useState<TradeTooltip | null>(null);
+    const [tooltip, setTooltip] = useState<EventTooltip | null>(null);
+    const { bargain, change } = tooltip?.marker ?? {};
+    const timing = bargain === undefined ? "" : ` · Bargain ${bargain}`;
     const intervals = Math.min(lastRound, Math.max(2, Math.floor((width - margin.right - 48) / 34)));
     const ticks = Array.from({ length: intervals + 1 }, (_, index) => Math.round(index * lastRound / intervals));
     const lines = [...players.filter((player) => player._id !== selectedId),
@@ -190,7 +202,7 @@ export function PortfolioHistoryChart({ board, players, selectedId }: {
                         <YAxis
                             width={48}
                             domain={["auto", "auto"]}
-                            padding={markerLayout.padding}
+                            padding={{ top: 24, bottom: 24 }}
                             tickFormatter={(value: number) => axisMoney.format(value)}
                             tickLine={false}
                             axisLine={false}
@@ -203,7 +215,15 @@ export function PortfolioHistoryChart({ board, players, selectedId }: {
                                 name={player.name}
                                 stroke={lineColour(player._id, selectedId)}
                                 strokeWidth={player._id === selectedId ? 3 : 1.5}
-                                dot={{ r: 2 }}
+                                dot={({ cx, cy, index }) =>
+                                {
+                                    const row = rows[index];
+                                    const boundary = row && row === boundaries[row.round];
+
+                                    return boundary && cx !== undefined && cy !== undefined
+                                        ? <circle cx={cx} cy={cy} r={2} fill={lineColour(player._id, selectedId)} />
+                                        : null;
+                                }}
                                 activeDot={false}
                                 isAnimationActive={false}
                             />
@@ -218,45 +238,18 @@ export function PortfolioHistoryChart({ board, players, selectedId }: {
                 </ResponsiveContainer>
                 {tooltip && (
                     <div className="portfolio-trade-tooltip" role="status" aria-live="polite">
-                        <strong>{`${tooltip.player.name} · Round ${tooltip.round}`}</strong>
-                        <div>{`Net worth ${netWorthLabel(tooltip.value)}`}</div>
-                        <ul>
-                            {tooltip.trades.map((trade, index) =>
-                            {
-                                const action = trade.quantity > 0 ? "Bought" : "Sold";
-                                const verb = trade.debenturePayout === undefined ? action : "Redeemed";
-                                const quantity = Math.abs(trade.quantity).toLocaleString("en-GB");
-
-                                return (
-                                    <li key={index}>
-                                        <img src={trade.imageRoot} alt="" />
-                                        {`${verb} ${quantity} ${trade.title} shares`}
-                                    </li>
-                                );
-                            })}
-                        </ul>
+                        <strong>{`${tooltip.player.name} · Round ${tooltip.marker.round}${timing}`}</strong>
+                        <div className="portfolio-tooltip-action">
+                            <img src={tooltip.marker.imageRoot} alt="" />
+                            {tooltip.marker.label}
+                        </div>
+                        {tooltip.marker.detail && <div>{tooltip.marker.detail}</div>}
+                        <div>{`Net worth ${netWorthLabel(tooltip.marker.value)}`}</div>
+                        {change ? <div>{`Net worth change ${changeLabel(change)}`}</div> : null}
                     </div>
                 )}
             </div>
-            <table className="visually-hidden">
-                <caption>Player net worth by round</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Round</th>
-                        {players.map((player) => <th key={player._id} scope="col">{player.name}</th>)}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map(({ round, worth }) => (
-                        <tr key={round}>
-                            <th scope="row">{round === 0 ? "Start" : round}</th>
-                            {players.map(({ _id }) => (
-                                <td key={_id}>{worth[_id] === undefined ? "Unavailable" : netWorthLabel(worth[_id])}</td>
-                            ))}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <PortfolioRoundTable boundaries={boundaries} players={players} />
         </>
     );
 }

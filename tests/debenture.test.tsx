@@ -61,7 +61,8 @@ it("sells only the chosen bankrupt holding at the game opening price, consumes t
     expect(after.game.turn).toBe(1);
     expect(after.game.currentPlayerId).toBe(after.players[1]._id);
     expect((await t.run(async (context) => await context.db.get(insightId)))?.used).toBe(true);
-    expect(after.feed[0]).toMatchObject({ stockKey: 8, quantity: -20_000, debenturePayout: 50_000 });
+    expect(after.feed[0]).toMatchObject({ stockKey: 8, quantity: -20_000, debenturePayout: 50_000,
+        portfolio: { chanceKind: "debenture", turn: 0, before: board.players[0].netWorth, after: after.players[0].netWorth } });
     expect(publicBoard.feed[0].debenturePayout).toBe(50_000);
     const history = { gameId: board.game._id, seatCount: board.players.length };
     const markers = await t.query(api.tv.trades, { ...history, start: 0 });

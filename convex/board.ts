@@ -38,7 +38,7 @@ export const get = query({
                 netWorth: netWorth(seat, game) };
         }));
         const ranking = [...players].toSorted((a, b) => b.netWorth - a.netWorth);
-        const [feed, trades, portfolioHistory] = await Promise.all([
+        const [feed, trades, history] = await Promise.all([
             context.db.query("feed").withIndex("by_game", (q) => q.eq("gameId", game._id)).order("desc").take(100),
             separateSubscriptions ? [] : tradeHistory(context, game._id, seats.length, game.tradeHistoryStart),
             netWorthHistory(context, game),
@@ -67,7 +67,7 @@ export const get = query({
                 rightsIssue: game.rightsIssue },
             debentureOffers: claims,
             player, user: { _id: user._id, name: user.name, profileRoot: user.profileRoot }, stocks, feed,
-            trades, ...(portfolioHistory && { portfolioHistory }),
+            trades, ...history,
             players: players.map((seat) => ({
                 ...seat, ranking: ranking.findIndex((item) => item._id === seat._id) + 1,
             })),

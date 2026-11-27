@@ -157,7 +157,7 @@ export const board = query({
         const catalog = await displayGameStocks(readEngine(context), game);
         const stocks = catalog.filter((stock) => stock.display);
         const canReveal = game.status === "closed" || game.status === "special_insights";
-        const [revealed, trades, portfolioHistory] = await Promise.all([
+        const [revealed, trades, history] = await Promise.all([
             canReveal ? roundInsights(context, game) : [],
             separateSubscriptions ? [] : tradeHistory(context, game._id, seats.length, game.tradeHistoryStart),
             netWorthHistory(context, game),
@@ -204,7 +204,7 @@ export const board = query({
 
         return {
             canControl: Boolean(viewerId && viewerId === (displayHost ?? game.hostId) && !game.tvTokenHash),
-            reveal, trades, ...(portfolioHistory && { portfolioHistory }),
+            reveal, trades, ...history,
             latestPurchase: purchase ? { title: purchase.title, message: purchase.message } : null,
             game: { id: game._id, tradeHistoryStart: game.tradeHistoryStart, code: game.code, pack: game.pack,
                 tradingDates: publicTradingDates(game),

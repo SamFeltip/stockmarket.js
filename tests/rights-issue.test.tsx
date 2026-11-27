@@ -26,7 +26,9 @@ it("offers the retail one-for-two £1 purchase, in cyclic play order, without ad
     await bob.mutation(api.rightsIssue.decide, decide(0, 3000));
     const bought = await bob.query(api.board.get, { code: "test" });
 
-    expect(bought.player.cash).toBe(7000);
+    const purchase = bought.feed[0].portfolio!;
+
+    expect([bought.player.cash, purchase.turn, purchase.after - purchase.before]).toEqual([7000, 6.25, 4500]);
     expect(bought.player.holdings).toEqual([{ stockKey: 8, quantity: 9001 }]);
     expect(bought.game).toMatchObject({ turn: 6, currentPeriod: 1, currentPlayerId: board.player._id });
     expect(bought.game.prices).toEqual(started.game.prices);

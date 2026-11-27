@@ -19,6 +19,7 @@ export function websiteBoard(board: Board): DisplayBoard
         })),
         trades: (board.trades ?? reveal?.trades)?.map((trade) => ({ ...trade, imageRoot: portrait(trade.imageRoot) })),
         portfolioHistory: board.portfolioHistory,
+        portfolioEvents: board.portfolioEvents,
         insights: reveal?.insights ?? [],
         players: board.players.map(({ id, profileRoot, ...player }) => ({ ...player, _id: id,
             profileRoot: portrait(profileRoot), ranking: ranked.findIndex((item) => item.id === id) + 1 })),

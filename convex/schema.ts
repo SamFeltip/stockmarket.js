@@ -103,7 +103,8 @@ export default defineSchema({
         rightsIssueId: v.optional(v.id("playerInsights")),
     }).index("by_game_period_turn", ["gameId", "period", "turn"]),
     periodSummaries: defineTable({ gameId: v.id("games"), period: v.number(), opening: pricesValidator, settled: pricesValidator,
-        netWorth: v.optional(v.array(v.object({ playerId: v.id("players"), value: v.number() }))),
+        netWorth: v.optional(v.array(v.object({ playerId: v.id("players"), value: v.number(),
+            before: v.optional(v.number()), cashChange: v.optional(v.number()) }))),
     }).index("by_game_period", ["gameId", "period"]),
     npcGameConfigs: defineTable({ gameId: v.id("games"), queue: v.array(personalityValidator),
         rosterSeed: v.string(), engineVersion: v.number(), tuningVersion: v.number(),
@@ -127,7 +128,10 @@ export default defineSchema({
         cashBonus: v.optional(v.number()),
         stockKey: v.optional(v.number()), quantity: v.optional(v.number()),
         roleBefore: v.optional(companyRoleValidator), roleAfter: v.optional(companyRoleValidator),
-        playerId: v.optional(v.id("players")), bargainRound: v.optional(v.number()), chartPeriod: v.optional(v.number()),
+        playerId: v.optional(v.id("players")),
+        portfolio: v.optional(v.object({ turn: v.number(), before: v.number(), after: v.number(),
+            chanceKind: v.optional(chanceKindValidator) })),
+        bargainRound: v.optional(v.number()), chartPeriod: v.optional(v.number()),
     }).index("by_game", ["gameId"])
         .index("by_game_period", ["gameId", "period"])
         .index("by_game_chart_period", ["gameId", "chartPeriod"]),

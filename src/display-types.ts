@@ -16,6 +16,7 @@ export interface Board {
       & Partial<Pick<PlayerBoard["game"], "tradingSuspensions">> & { turn?: number; currentPlayerId?: string };
     trades?: PlayerBoard["trades"];
     portfolioHistory?: PlayerBoard["portfolioHistory"];
+    portfolioEvents?: PlayerBoard["portfolioEvents"];
     stocks: Stock[];
     insights: Insight[];
     players: Player[];
