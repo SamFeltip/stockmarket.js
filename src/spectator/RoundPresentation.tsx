@@ -8,7 +8,7 @@ import { useRoundReveal } from "../use-round-reveal";
 import type { Board } from "./types";
 import { websiteBoard } from "./presentation";
 import { revealGroups } from "../reveals";
-import { roundProgress } from "../round-preview";
+import { roundProgress, roundRevealChanges } from "../round-preview";
 import { RoundReveal } from "../RoundReveal";
 import { RoundOverview } from "../RoundOverview";
 import { useRevealReady } from "../use-reveal-ready";
@@ -56,6 +56,8 @@ export function RoundPresentation({ snapshot, forceWide = false, canAdvance = tr
     const pendingHolds = board.insights.some((insight) => !insight.resolved
       && board.stocks.find((item) => item.key === insight.stockKey)?.name === "Hold Stock Price");
     const { preview, wealth } = roundProgress(board, reviewed ? groups.length : step, index);
+    const changes = !reviewed && stock && (stock.display || cash) && index >= visible.length
+        ? roundRevealChanges(board, wealth, stock) : undefined;
 
     const afterCash = suspensions.length > 0 ? "Next: Share Suspended" : "Show round summary";
     const continuation = step < groups.length - 1 ? `Next: ${groups[step + 1].name}` : afterCash;
@@ -139,7 +141,7 @@ export function RoundPresentation({ snapshot, forceWide = false, canAdvance = tr
                                 />
                             ) : null)}
                         </div>
-                        <RoundWealth players={wealth.players} stock={stock} />
+                        <RoundWealth players={wealth.players} stock={stock} changes={changes} />
                     </>
                 )}
                 <div id="next-step-wrapper" className="round-navigation p-3 d-flex gap-3 align-items-center" style={{ animation: "none" }}>
