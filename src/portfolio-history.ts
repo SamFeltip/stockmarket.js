@@ -62,11 +62,6 @@ function tradePlayerId(trade: ChartTrade, players: Player[])
     return candidates.length === 1 ? candidates[0]._id : undefined;
 }
 
-export function selectedPlayerTrades(board: Board, playerId: string | null)
-{
-    return (board.trades ?? []).filter((trade) => tradePlayerId(trade, board.players) === playerId);
-}
-
 function eventMarker(event: Event, position: number, playerCount: number, stock?: Board["stocks"][number]): PortfolioMarker
 {
     const card = event.chanceKind && cardNames.get(event.chanceKind);

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { GameResults } from "../src/GameResults";
 import { api } from "../convex/_generated/api";
-import { portfolioHistory, selectedPlayerTrades } from "../src/portfolio-history";
+import { portfolioHistory } from "../src/portfolio-history";
 import { stockHistory } from "../src/stock-history";
 import { cashStockKey, chanceStockKey } from "../shared/chance-cards";
 import { setup, skipDealtSuspensions } from "./game-setup";
@@ -22,6 +22,12 @@ it("shows ranked players, historical net worth and stock chart selectors", async
             holdings: [{ stockKey: 8, quantity: 2000 }] });
     });
     const board = await sam.query(api.board.get, { code: "test" });
+    const [samSeat, bob] = board.players;
+    const trade = { stockKey: 8, period: 0, bargainRound: 1 };
+    board.trades = [
+        { ...trade, playerId: bob._id, title: bob.name, imageRoot: bob.profileRoot, quantity: 1000 },
+        { ...trade, playerId: samSeat._id, title: samSeat.name, imageRoot: samSeat.profileRoot, quantity: -2000 },
+    ];
     const html = renderToStaticMarkup(<MemoryRouter><GameResults board={board} /></MemoryRouter>);
 
     expect(html).toContain("bob wins!");
@@ -33,12 +39,8 @@ it("shows ranked players, historical net worth and stock chart selectors", async
     expect(html).toContain("Starting value");
     expect(html).not.toContain("accordion-button");
     expect(html).not.toContain("portfolio-panes");
-    const [samSeat, bob] = board.players;
-    const trade = { stockKey: 8, period: 0, quantity: 1000, bargainRound: 1 };
-    const historicalBuy = { ...trade, playerId: undefined, title: bob.name, imageRoot: bob.profileRoot };
-    const otherBuy = { ...trade, playerId: samSeat._id, title: bob.name, imageRoot: bob.profileRoot };
-
-    expect(selectedPlayerTrades({ ...board, trades: [otherBuy, historicalBuy] }, bob._id)).toEqual([historicalBuy]);
+    expect(html).toContain("bob bought 1,000 shares");
+    expect(html).toContain("sam sold 2,000 shares");
 });
 
 it("places trade and chance-card effects at their action or settlement time for players and spectators", async () =>

@@ -36,8 +36,8 @@ function HistoryCard({ game, stock, selected, onSelect, trades }: {
     );
 }
 
-export function StockHistoryStrip({ board, stockKey, onSelect, trades }: {
-    board: Board; stockKey: number | null; onSelect: (stockKey: number) => void; trades: Board["trades"];
+export function StockHistoryStrip({ board, stockKey, onSelect }: {
+    board: Board; stockKey: number | null; onSelect: (stockKey: number) => void;
 })
 {
     return (
@@ -47,7 +47,7 @@ export function StockHistoryStrip({ board, stockKey, onSelect, trades }: {
                     <HistoryCard
                         key={stock.key}
                         game={board.game}
-                        trades={trades}
+                        trades={board.trades}
                         stock={stock}
                         selected={stock.key === stockKey}
                         onSelect={onSelect}

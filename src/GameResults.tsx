@@ -1,6 +1,6 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { netWorthLabel, selectedPlayerTrades } from "./portfolio-history";
+import { netWorthLabel } from "./portfolio-history";
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
 import { StockHistoryStrip } from "./StockHistoryStrip";
 import type { Board } from "./display-types";
@@ -8,20 +8,21 @@ import "./game-results.css";
 
 const StockPriceChart = lazy(() => import("./StockPriceChart"));
 
+type ResultsSelection = { playerId: string } | { stockKey: number } | null;
+
 export function GameResults({ board, onBack }: { board: Board; onBack?: () => void })
 {
     const players = [...board.players].sort((a, b) => b.netWorth - a.netWorth);
-    const [selectedId, setSelectedId] = useState<string | null>(players[0]?._id ?? null);
-    const [stockKey, setStockKey] = useState<number | null>(null);
+    const [selection, setSelection] = useState<ResultsSelection>(players[0] ? { playerId: players[0]._id } : null);
     const chart = useRef<HTMLElement>(null);
+    const selectedId = selection && "playerId" in selection ? selection.playerId : null;
+    const stockKey = selection && "stockKey" in selection ? selection.stockKey : null;
     const stock = board.stocks.find((item) => item.key === stockKey);
-    const trades = useMemo(() => selectedPlayerTrades(board, selectedId), [board, selectedId]);
     const chartTitle = stock?.name ?? "Net worth over time";
 
     function selectPlayer(id: string)
     {
-        setSelectedId(id);
-        setStockKey(null);
+        setSelection({ playerId: id });
     }
 
     return (
@@ -67,7 +68,7 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
                                 <StockPriceChart
                                     game={board.game}
                                     stock={stock}
-                                    trades={trades}
+                                    trades={board.trades}
                                     comparisonStocks={board.stocks}
                                 />
                             </Suspense>
@@ -85,10 +86,9 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
             <StockHistoryStrip
                 board={board}
                 stockKey={stockKey}
-                trades={trades}
                 onSelect={(key) =>
                 {
-                    setStockKey(key);
+                    setSelection({ stockKey: key });
 
                     if (!stock && chart.current && chart.current.getBoundingClientRect().top < 0)
                     {
