@@ -9,6 +9,18 @@ type Event = NonNullable<Board["portfolioEvents"]>[number];
 type Worth = Record<string, number | undefined>;
 type Side = "buy" | "sell" | "card";
 
+interface StockWorthChange {
+    stock: Board["stocks"][number];
+    change: number;
+    quote?: { before: number; after: number };
+}
+
+export interface PortfolioPoint {
+    round: number;
+    worth: Worth;
+    stockMoves?: Record<string, StockWorthChange>;
+}
+
 export interface PortfolioMarker {
     id: string;
     playerId: string;
@@ -78,6 +90,7 @@ export function portfolioHistory(board: Board)
     const snapshots = new Map(board.portfolioHistory?.map(({ round, netWorth }) =>
         [round, new Map(netWorth.map((entry) => [String(entry.playerId), entry]))]));
     const stocks = new Map(board.stocks.map((stock) => [stock.key, stock]));
+    const visibleStocks = board.stocks.filter((stock) => stock.display);
     const players = new Set(board.players.map(({ _id }) => _id));
     const eventsByPeriod = new Map<number, Event[]>();
     const recordedTrades = new Map<string, number>();
@@ -98,7 +111,7 @@ export function portfolioHistory(board: Board)
 
     const start = Object.fromEntries(board.players.map(({ _id }) => [_id, openingCash]));
     const boundaries: { round: number; worth: Worth }[] = [{ round: 0, worth: start }];
-    const rows = [...boundaries];
+    const rows: PortfolioPoint[] = [...boundaries];
     const markers: PortfolioMarker[] = [];
     for (let round = 1; round <= lastRound; round++)
     {
@@ -147,7 +160,21 @@ export function portfolioHistory(board: Board)
             const worth = Object.fromEntries(board.players.map(({ _id }) =>
                 [_id, snapshot?.get(_id)?.stockValues?.[stage]]));
 
-            rows.push({ round: position, worth });
+            const stockMoves: Record<string, StockWorthChange> = {};
+            for (const [playerId, entry] of snapshot ?? [])
+            {
+                const previous = stage === 0 ? entry.before : entry.stockValues?.[stage - 1];
+                const current = worth[playerId];
+                const quote = entry.stockQuotes?.[stage];
+                const stock = quote ? stocks.get(quote.stockKey)
+                    : (stageCount === visibleStocks.length ? visibleStocks[stage] : undefined);
+                if (stock && previous !== undefined && current !== undefined && previous !== current)
+                {
+                    stockMoves[playerId] = { stock, change: current - previous, quote };
+                }
+            }
+
+            rows.push({ round: position, worth, stockMoves });
         }
 
         const worth = Object.fromEntries(board.players.map(({ _id, netWorth }) =>
@@ -214,5 +241,7 @@ export function portfolioHistory(board: Board)
         complete: boundaries.every(({ worth }) => board.players.every((player) => worth[player._id] !== undefined)),
     };
 }
+
+export const portfolioLineColour = (id: string, selectedId: string | null) => id === selectedId ? "#176dc1" : "#727b82";
 
 export const seriesKey = (player: Player) => `worth.${player._id}`;

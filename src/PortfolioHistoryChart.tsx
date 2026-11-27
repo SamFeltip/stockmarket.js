@@ -1,158 +1,19 @@
-import { useId, useMemo, useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, usePlotArea, useXAxisScale, useYAxisScale, XAxis, YAxis, ZIndexLayer } from "recharts";
+import { useMemo, useState } from "react";
+import { CartesianGrid, Curve, Line, LineChart, ResponsiveContainer, XAxis, YAxis, ZIndexLayer } from "recharts";
 import { PortfolioActivityTooltip, type PortfolioActivity } from "./PortfolioActivityTooltip";
+import { PortfolioAnnotations } from "./PortfolioAnnotations";
 import { PortfolioRoundTable } from "./PortfolioRoundTable";
 import { PeriodBands } from "./PeriodBands";
-import { portfolioHistory, seriesKey } from "./portfolio-history";
+import { portfolioHistory, portfolioLineColour, seriesKey } from "./portfolio-history";
 import type { Board, Player } from "./display-types";
 
 const axisMoney = new Intl.NumberFormat("en-GB", {
     style: "currency", currency: "GBP", notation: "compact", maximumFractionDigits: 1,
 });
 const margin = { top: 22, right: 100, bottom: 4, left: 0 };
-const markerColours = { buy: "#198754", sell: "#c5283d", card: "#886111" };
-const lineColour = (id: string, selectedId: string | null) => selectedId === id ? "#176dc1" : "#727b82";
 
-type History = ReturnType<typeof portfolioHistory>;
-
-function PortfolioAnnotations({ players, selectedId, history, onTooltip }: {
-    players: Player[]; selectedId: string | null; history: History;
-    onTooltip: (tooltip: PortfolioActivity | null) => void;
-})
-{
-    const avatarClip = useId();
-    const plot = usePlotArea();
-    const scaleX = useXAxisScale();
-    const scaleY = useYAxisScale();
-    if (!plot || !scaleX || !scaleY)
-    {
-        return null;
-    }
-
-    const end = plot.x + plot.width;
-    const spacing = Math.min(15, plot.height / Math.max(players.length, 1));
-    const labels = players.flatMap((player) =>
-    {
-        const y = scaleY(player.netWorth);
-
-        return y === undefined ? [] : [{ player, y }];
-    }).sort((a, b) => a.y - b.y);
-    let nextY = plot.y + spacing / 2;
-    const player = players.find((item) => item._id === selectedId);
-    const markers = history.markers.filter((marker) => marker.playerId === selectedId);
-
-    return (
-        <ZIndexLayer zIndex={700}>
-            <defs>
-                <clipPath id={avatarClip} clipPathUnits="objectBoundingBox">
-                    <circle cx={0.5} cy={0.5} r={0.5} />
-                </clipPath>
-            </defs>
-            {markers.map((marker) =>
-            {
-                const x = scaleX(marker.position);
-                const y = scaleY(marker.value);
-                if (!player || x === undefined || y === undefined)
-                {
-                    return null;
-                }
-
-                const details = { player, marker };
-                const top = marker.side === "sell" ? y + 2 : y - 17;
-
-                return (
-                    <g
-                        key={marker.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`${player.name}, round ${marker.round}, ${marker.label}`}
-                        className="portfolio-trade-marker"
-                        onFocus={() => onTooltip(details)}
-                        onBlur={() => onTooltip(null)}
-                        onPointerEnter={(event) =>
-                        {
-                            if (event.pointerType === "mouse")
-                            {
-                                onTooltip(details);
-                            }
-                        }}
-                        onPointerLeave={(event) =>
-                        {
-                            if (event.pointerType === "mouse")
-                            {
-                                onTooltip(null);
-                            }
-                        }}
-                        onClick={() => onTooltip(details)}
-                        onKeyDown={(event) =>
-                        {
-                            if (event.key === "Enter" || event.key === " ")
-                            {
-                                event.preventDefault();
-                                onTooltip(details);
-                            }
-                            else if (event.key === "Escape")
-                            {
-                                onTooltip(null);
-                                event.stopPropagation();
-                            }
-                        }}
-                    >
-                        <rect x={x - 9} y={top - 3} width={18} height={21} fill="transparent" />
-                        <rect
-                            data-trade-side={marker.side}
-                            x={x - 7}
-                            y={top + 0.5}
-                            width={14}
-                            height={14}
-                            rx={2}
-                            fill="white"
-                            stroke={markerColours[marker.side]}
-                        />
-                        <image href={marker.imageRoot} x={x - 6} y={top + 1.5} width={12} height={12} />
-                    </g>
-                );
-            })}
-            {labels.map(({ player, y }, index) =>
-            {
-                const latestY = plot.y + plot.height - (labels.length - index - 0.5) * spacing;
-                const labelY = Math.max(nextY, Math.min(y, latestY));
-
-                nextY = labelY + spacing;
-                const colour = lineColour(player._id, selectedId);
-
-                return (
-                    <g key={player._id} fill={colour} pointerEvents="none">
-                        <path d={`M${end + 1} ${y}L${end + 8} ${labelY}`} stroke={colour} />
-                        <image
-                            href={player.profileRoot}
-                            x={end + 11}
-                            y={labelY - 7}
-                            width={14}
-                            height={14}
-                            className="portfolio-end-avatar"
-                            clipPath={`url(#${avatarClip})`}
-                            preserveAspectRatio="xMidYMid slice"
-                        />
-                        <text
-                            x={end + 29}
-                            y={labelY}
-                            dominantBaseline="central"
-                            fontSize={11}
-                            fontWeight={player._id === selectedId ? 700 : 500}
-                        >
-                            <title>{player.name}</title>
-                            {player.name.length > 11 ? `${player.name.slice(0, 10)}…` : player.name}
-                        </text>
-                    </g>
-                );
-            })}
-        </ZIndexLayer>
-    );
-}
-
-export function PortfolioHistoryChart({ board, players, selectedId }: {
-    board: Board; players: Player[]; selectedId: string | null;
+export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlayer }: {
+    board: Board; players: Player[]; selectedId: string | null; onSelectPlayer: (id: string) => void;
 })
 {
     const history = useMemo(() => portfolioHistory(board), [board]);
@@ -160,7 +21,8 @@ export function PortfolioHistoryChart({ board, players, selectedId }: {
     const [{ width, height }, setChartSize] = useState({ width: 0, height: 0 });
     const [activity, setTooltip] = useState<PortfolioActivity | null>(null);
     const tooltip = activity?.player._id === selectedId ? activity : null;
-    const tooltipIndex = tooltip ? rows.findIndex(({ round }) => round >= tooltip.marker.position) : undefined;
+    const selected = players.find((player) => player._id === selectedId);
+    const markers = history.markers.filter((marker) => marker.playerId === selectedId);
     const intervals = Math.min(lastRound, Math.max(2, Math.floor((width - margin.right - 48) / 34)));
     const ticks = Array.from({ length: intervals + 1 }, (_, index) => Math.round(index * lastRound / intervals));
     const lines = [...players.filter((player) => player._id !== selectedId),
@@ -173,6 +35,13 @@ export function PortfolioHistoryChart({ board, players, selectedId }: {
                 className="results-chart"
                 role="group"
                 aria-label="Player net worth by round"
+                onPointerMove={(event) =>
+                {
+                    if (tooltip && event.pointerType === "mouse")
+                    {
+                        setTooltip(null);
+                    }
+                }}
                 onPointerDown={(event) =>
                 {
                     if (event.target instanceof Element && !event.target.closest(".portfolio-trade-marker"))
@@ -212,33 +81,68 @@ export function PortfolioHistoryChart({ board, players, selectedId }: {
                             axisLine={false}
                             tick={{ fontSize: 10 }}
                         />
-                        {lines.map((player) => (
-                            <Line
-                                key={player._id}
-                                type="linear"
-                                dataKey={seriesKey(player)}
-                                name={player.name}
-                                stroke={lineColour(player._id, selectedId)}
-                                strokeWidth={player._id === selectedId ? 3 : 1.5}
-                                dot={({ cx, cy, index }) =>
-                                {
-                                    const row = rows[index];
-                                    const boundary = row && row === boundaries[row.round];
+                        {lines.map((player) =>
+                        {
+                            const colour = portfolioLineColour(player._id, selectedId);
+                            const selectLine = () => onSelectPlayer(player._id);
 
-                                    return boundary && cx !== undefined && cy !== undefined
-                                        ? <circle cx={cx} cy={cy} r={2} fill={lineColour(player._id, selectedId)} />
-                                        : null;
-                                }}
-                                activeDot={false}
-                                isAnimationActive={false}
-                            />
-                        ))}
-                        <PortfolioActivityTooltip activity={tooltip} index={tooltipIndex} height={height} />
+                            return (
+                                <Line
+                                    key={player._id}
+                                    type="linear"
+                                    dataKey={seriesKey(player)}
+                                    name={player.name}
+                                    stroke={colour}
+                                    strokeWidth={player._id === selectedId ? 3 : 1.5}
+                                    shape={(properties) => (
+                                        <>
+                                            <ZIndexLayer zIndex={350}>
+                                                <Curve
+                                                    {...properties}
+                                                    pathRef={undefined}
+                                                    className="portfolio-line-hit"
+                                                    aria-hidden="true"
+                                                    stroke="transparent"
+                                                    strokeWidth={10}
+                                                    pointerEvents="stroke"
+                                                    onClick={selectLine}
+                                                />
+                                            </ZIndexLayer>
+                                            <Curve
+                                                {...properties}
+                                                data-player-id={player._id}
+                                                pointerEvents="stroke"
+                                                onClick={selectLine}
+                                            />
+                                        </>
+                                    )}
+                                    dot={({ cx, cy, index }) =>
+                                    {
+                                        const row = rows[index];
+                                        const boundary = row && row === boundaries[row.round];
+
+                                        return boundary && cx !== undefined && cy !== undefined
+                                            ? <circle cx={cx} cy={cy} r={2} fill={colour} pointerEvents="none" />
+                                            : null;
+                                    }}
+                                    activeDot={false}
+                                    isAnimationActive={false}
+                                />
+                            );
+                        })}
+                        <PortfolioActivityTooltip
+                            activity={tooltip}
+                            selected={selected}
+                            rows={rows}
+                            markers={markers}
+                            height={height}
+                        />
                         <PortfolioAnnotations
                             players={players}
                             selectedId={selectedId}
-                            history={history}
+                            markers={markers}
                             onTooltip={setTooltip}
+                            onSelectPlayer={onSelectPlayer}
                         />
                     </LineChart>
                 </ResponsiveContainer>

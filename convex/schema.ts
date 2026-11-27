@@ -105,7 +105,10 @@ export default defineSchema({
     periodSummaries: defineTable({ gameId: v.id("games"), period: v.number(), opening: pricesValidator, settled: pricesValidator,
         netWorth: v.optional(v.array(v.object({ playerId: v.id("players"), value: v.number(),
             before: v.optional(v.number()), cashChange: v.optional(v.number()),
-            stockValues: v.optional(v.array(v.number())) }))),
+            stockValues: v.optional(v.array(v.number())),
+            stockQuotes: v.optional(v.array(v.object({
+                stockKey: v.number(), before: v.number(), after: v.number(),
+            }))) }))),
     }).index("by_game_period", ["gameId", "period"]),
     npcGameConfigs: defineTable({ gameId: v.id("games"), queue: v.array(personalityValidator),
         rosterSeed: v.string(), engineVersion: v.number(), tuningVersion: v.number(),

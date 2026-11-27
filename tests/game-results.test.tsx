@@ -162,6 +162,15 @@ it("plots offsetting company changes separately in the same order as the stock r
         opening + 1000, ...Array.from({ length: companies.length - 1 }, () => opening),
     ]);
     expect(reveal[0].round).toBeLessThan(reveal[1].round);
+    const firstPrice = initial.game.prices.find(({ stockKey }) => stockKey === first)!.value;
+    const secondPrice = initial.game.prices.find(({ stockKey }) => stockKey === second)!.value;
+
+    expect(reveal[0].stockMoves?.[playerId]).toMatchObject({
+        stock: { key: first }, change: 1000, quote: { before: firstPrice, after: firstPrice + 1 },
+    });
+    expect(reveal[1].stockMoves?.[playerId]).toMatchObject({
+        stock: { key: second }, change: -1000, quote: { before: secondPrice, after: secondPrice - 0.5 },
+    });
 });
 
 it("plots final price history and derives starting, maximum and minimum prices from settled rounds", async () =>

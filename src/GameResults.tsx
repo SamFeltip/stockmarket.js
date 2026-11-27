@@ -16,7 +16,13 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
     const chart = useRef<HTMLElement>(null);
     const stock = board.stocks.find((item) => item.key === stockKey);
     const trades = useMemo(() => selectedPlayerTrades(board, selectedId), [board, selectedId]);
-    const chartTitle = stock ? `${stock.name} price over time` : "Net worth over time";
+    const chartTitle = stock?.name ?? "Net worth over time";
+
+    function selectPlayer(id: string)
+    {
+        setSelectedId(id);
+        setStockKey(null);
+    }
 
     return (
         <div className="game-results card card-green text-center">
@@ -33,11 +39,7 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
                                 className="result-player-button"
                                 aria-pressed={selectedId === player._id}
                                 aria-controls="results-main-chart"
-                                onClick={() =>
-                                {
-                                    setSelectedId(player._id);
-                                    setStockKey(null);
-                                }}
+                                onClick={() => selectPlayer(player._id)}
                             >
                                 <span className="result-rank">{player.ranking}</span>
                                 <img className="rounded" src={player.profileRoot} alt="" />
@@ -55,7 +57,10 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
                     className="results-main-chart bg-white text-black rounded"
                     aria-label="Game history"
                 >
-                    <h2 aria-live="polite" title={chartTitle}>{chartTitle}</h2>
+                    <h2 aria-live="polite" title={chartTitle}>
+                        {stock && <img src={stock.imagePath} alt="" />}
+                        <span>{chartTitle}</span>
+                    </h2>
                     {stock
                         ? (
                             <Suspense fallback={<p role="status">Loading price chart…</p>}>
@@ -67,7 +72,14 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
                                 />
                             </Suspense>
                         )
-                        : <PortfolioHistoryChart board={board} players={players} selectedId={selectedId} />}
+                        : (
+                            <PortfolioHistoryChart
+                                board={board}
+                                players={players}
+                                selectedId={selectedId}
+                                onSelectPlayer={selectPlayer}
+                            />
+                        )}
                 </section>
             </div>
             <StockHistoryStrip
