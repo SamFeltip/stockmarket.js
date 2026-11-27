@@ -25,6 +25,8 @@ export const netWorthLabel = (value: number) => `£${money(value)}`;
 
 export const changeLabel = (value: number) => `${value < 0 ? "−" : "+"}${netWorthLabel(Math.abs(value))}`;
 
+// Trading occupies the first part of each period, with one slot per company reveal and cash last.
+const revealStart = 0.6;
 const cardNames = new Map(chanceCards.map(({ kind, name }) => [kind, name]));
 const tradeKey = (id: string, period: number, stockKey?: number, quantity?: number) =>
     `${id}:${period}:${stockKey}:${quantity}`;
@@ -86,13 +88,26 @@ export function portfolioHistory(board: Board)
         const opening = { ...boundaries[period].worth };
         for (const event of events)
         {
-            // Three bargains per seat, followed by room for end-of-period decisions and settlement.
-            const position = period + (event.turn + 1) / (board.players.length * 3 + 2);
+            const position = period + revealStart * (event.turn + 1) / (board.players.length * 3 + 2);
+            const previous = rows[rows.length - 1].round;
+            if (event.before !== event.after && position > previous)
+            {
+                opening[event.playerId] = event.before;
+                // Keep the move close to its turn while giving it room to slope.
+                rows.push({ round: (previous + 2 * position) / 3, worth: { ...opening } });
+            }
 
-            opening[event.playerId] = event.before;
-            rows.push({ round: position, worth: { ...opening } });
             opening[event.playerId] = event.after;
-            rows.push({ round: position, worth: { ...opening } });
+            const point = { round: position, worth: { ...opening } };
+            if (position === previous)
+            {
+                rows[rows.length - 1] = point;
+            }
+            else
+            {
+                rows.push(point);
+            }
+
             const stock = event.stockKey === undefined ? undefined : stocks.get(event.stockKey);
 
             markers.push(eventMarker(event, position, board.players.length, stock));
@@ -100,7 +115,18 @@ export function portfolioHistory(board: Board)
 
         if (Object.values(beforeSettlement).some((value) => value !== undefined))
         {
-            rows.push({ round, worth: beforeSettlement });
+            rows.push({ round: period + revealStart, worth: beforeSettlement });
+        }
+
+        const stageLengths = Array.from(snapshot?.values() ?? [], ({ stockValues }) => stockValues?.length ?? 0);
+        const stageCount = Math.max(0, ...stageLengths);
+        for (let stage = 0; stage < stageCount; stage++)
+        {
+            const position = period + revealStart + (1 - revealStart) * (stage + 1) / (stageCount + 1);
+            const worth = Object.fromEntries(board.players.map(({ _id }) =>
+                [_id, snapshot?.get(_id)?.stockValues?.[stage]]));
+
+            rows.push({ round: position, worth });
         }
 
         const worth = Object.fromEntries(board.players.map(({ _id, netWorth }) =>
@@ -116,7 +142,7 @@ export function portfolioHistory(board: Board)
             {
                 markers.push({
                     id: `cash-${playerId}-${round}`, playerId, round, position: round, value: worth[playerId],
-                    change: entry.before === undefined ? undefined : worth[playerId] - entry.before,
+                    change: entry.cashChange,
                     imageRoot: cashStock.imagePath, side: "card", label: "Cash cards at settlement",
                     detail: `Cash change ${changeLabel(entry.cashChange)}`,
                 });
@@ -145,16 +171,20 @@ export function portfolioHistory(board: Board)
         }
 
         const round = trade.period + 1;
-        const fraction = (trade.bargainRound ?? 2) / 4;
-        const startValue = boundaries[trade.period]?.worth[playerId];
-        const endValue = boundaries[round]?.worth[playerId];
+        const position = trade.period + revealStart * (trade.bargainRound ?? 2) / 4;
+        const rightIndex = rows.findIndex((point) => point.round >= position);
+        const left = rows[rightIndex - 1];
+        const right = rows[rightIndex];
+        const startValue = left?.worth[playerId];
+        const endValue = right?.worth[playerId];
+        const fraction = left && right ? (position - left.round) / (right.round - left.round) : 0;
         const value = startValue === undefined || endValue === undefined
             ? startValue ?? endValue : startValue + (endValue - startValue) * fraction;
         if (value !== undefined)
         {
             markers.push({
                 id: `legacy-${index}`, playerId, round,
-                position: trade.period + fraction, bargain: trade.bargainRound,
+                position, bargain: trade.bargainRound,
                 value, imageRoot: stock.imagePath, side: tradeSide(trade.quantity),
                 label: trade.redemptionName ?? tradeDescription(stock.name, trade.quantity),
             });

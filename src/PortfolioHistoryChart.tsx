@@ -211,6 +211,7 @@ export function PortfolioHistoryChart({ board, players, selectedId }: {
                         {lines.map((player) => (
                             <Line
                                 key={player._id}
+                                type="linear"
                                 dataKey={seriesKey(player)}
                                 name={player.name}
                                 stroke={lineColour(player._id, selectedId)}

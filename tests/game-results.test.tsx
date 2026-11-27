@@ -99,15 +99,63 @@ it("places trade and chance-card effects at their action or settlement time for 
     const imageRoot = board.stocks.find((stock) => stock.key === 8)?.imagePath;
 
     expect(markers).toMatchObject([
-        { position: 1 / 14, side: "buy", imageRoot, value: 60_000 },
-        { position: 5 / 14, side: "card", label: "Government Loan", change: 10_000, value: 70_000 },
-        { position: 9 / 14, side: "sell", imageRoot, value: 70_000 },
+        { position: 0.6 / 14, side: "buy", imageRoot, value: 60_000 },
+        { position: 0.6 * 5 / 14, side: "card", label: "Government Loan", change: 10_000, value: 70_000 },
+        { position: 0.6 * 9 / 14, side: "sell", imageRoot, value: 70_000 },
         { position: 1, label: "Cash cards at settlement", change: 7000, value: 77_000 },
     ]);
-    expect(history.rows.filter(({ round }) => round === 5 / 14).map(({ worth }) => worth[buyer._id]))
+    const loanIndex = history.rows.findIndex(({ round }) => round === markers[1].position);
+
+    expect(history.rows.slice(loanIndex - 1, loanIndex + 1).map(({ worth }) => worth[buyer._id]))
         .toEqual([60_000, 70_000]);
-    expect(history.rows.filter(({ round }) => round === 1).map(({ worth }) => worth[buyer._id]))
-        .toEqual([70_000, 77_000]);
+    expect(history.rows.find(({ round }) => round === 1)?.worth[buyer._id]).toBe(77_000);
+    expect(history.rows.every(({ round }, index) => index === 0 || round > history.rows[index - 1].round)).toBe(true);
+});
+
+it("plots offsetting company changes separately in the same order as the stock reveal", async () =>
+{
+    const { t, sam } = await setup();
+
+    await sam.mutation(api.games.start, { code: "test" });
+    const initial = await sam.query(api.board.get, { code: "test" });
+    const playerId = initial.player._id;
+    const companies = initial.stocks.filter((stock) => stock.display);
+    const first = companies[0].key;
+    const second = companies[1].key;
+
+    await t.run(async (context) =>
+    {
+        const insights = await context.db.query("playerInsights").withIndex("by_game_period",
+            (q) => q.eq("gameId", initial.game._id).eq("period", 0)).collect();
+        for (const insight of insights)
+        {
+            await context.db.delete(insight._id);
+        }
+
+        await context.db.patch(initial.game._id, { status: "closed", periodCount: 0 });
+        await context.db.patch(playerId, { holdings: [{ stockKey: first, quantity: 1000 },
+            { stockKey: second, quantity: 2000 }] });
+        const card = { gameId: initial.game._id, playerId, period: 0, description: "Price change", resolved: false };
+
+        // Deal the second reveal first so insertion order cannot accidentally pass the test.
+        await context.db.insert("playerInsights", { ...card, stockKey: second, value: -0.5 });
+        await context.db.insert("playerInsights", { ...card, stockKey: first, value: 1 });
+    });
+
+    const before = await sam.query(api.board.get, { code: "test" });
+    const opening = before.players.find((player) => player._id === playerId)!.netWorth;
+
+    await sam.mutation(api.rounds.next, { code: "test", expectedPeriod: 0 });
+    const board = await sam.query(api.board.get, { code: "test" });
+    const saved = board.portfolioHistory?.[0].netWorth.find((entry) => entry.playerId === playerId);
+    const { rows } = portfolioHistory(board);
+    const reveal = rows.filter(({ round }) => round > 0.6 && round < 1);
+
+    expect(saved).toMatchObject({ before: opening, value: opening, cashChange: 0 });
+    expect(reveal.map(({ worth }) => worth[playerId])).toEqual([
+        opening + 1000, ...Array.from({ length: companies.length - 1 }, () => opening),
+    ]);
+    expect(reveal[0].round).toBeLessThan(reveal[1].round);
 });
 
 it("plots final price history and derives starting, maximum and minimum prices from settled rounds", async () =>
