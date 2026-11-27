@@ -1,5 +1,6 @@
 import { cashStock, chanceCards } from "../shared/chance-cards";
 import { rulesForPack } from "../shared/packs";
+import { lastItem } from "../shared/rules";
 import { money } from "./shared";
 import type { Board, Player } from "./display-types";
 
@@ -89,7 +90,7 @@ export function portfolioHistory(board: Board)
         for (const event of events)
         {
             const position = period + revealStart * (event.turn + 1) / (board.players.length * 3 + 2);
-            const previous = rows[rows.length - 1].round;
+            const previous = lastItem(rows)?.round ?? period;
             if (event.before !== event.after && position > previous)
             {
                 opening[event.playerId] = event.before;
