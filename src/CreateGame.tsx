@@ -7,9 +7,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../convex/_generated/api";
 import { Alert, formText, useAction } from "./shared";
 import { LobbyCard } from "./LobbyCard";
+import { randomLobbyCode } from "../shared/tv-code";
 
 export function CreateGame()
 {
+    const [defaultCode] = useState(() => randomLobbyCode());
     const [periods, setPeriods] = useState({ standard: packDefaultPeriods(), extended: packDefaultPeriods("tech") });
     const [pack, setPack] = useState<Pack>("classic");
     const { lengthGroup } = rulesForPack(pack);
@@ -46,6 +48,7 @@ export function CreateGame()
                         className="form-control text-center"
                         type="text"
                         name="code"
+                        defaultValue={defaultCode}
                         placeholder="Choose a lobby code"
                         aria-describedby="lobby-code-help"
                         autoComplete="off"
