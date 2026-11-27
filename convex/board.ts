@@ -2,7 +2,7 @@ import { debentureClaims } from "./game/debenture";
 import { companyRoles } from "../shared/company-roles";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
-import { member, members, netWorth, revealProgress, roundInsights, tradeHistory } from "./library";
+import { member, members, netWorth, netWorthHistory, revealProgress, roundInsights, tradeHistory } from "./library";
 
 import { phoneHost, spectatorHost } from "./game/hosting";
 import { publicIdentity } from "./npc/identity";
@@ -38,9 +38,10 @@ export const get = query({
                 netWorth: netWorth(seat, game) };
         }));
         const ranking = [...players].toSorted((a, b) => b.netWorth - a.netWorth);
-        const [feed, trades] = await Promise.all([
+        const [feed, trades, portfolioHistory] = await Promise.all([
             context.db.query("feed").withIndex("by_game", (q) => q.eq("gameId", game._id)).order("desc").take(100),
             separateSubscriptions ? [] : tradeHistory(context, game._id, seats.length, game.tradeHistoryStart),
+            netWorthHistory(context, game),
         ]);
 
         const legacyRounds = legacyTechRounds(game);
@@ -66,7 +67,7 @@ export const get = query({
                 rightsIssue: game.rightsIssue },
             debentureOffers: claims,
             player, user: { _id: user._id, name: user.name, profileRoot: user.profileRoot }, stocks, feed,
-            trades,
+            trades, ...(portfolioHistory && { portfolioHistory }),
             players: players.map((seat) => ({
                 ...seat, ranking: ranking.findIndex((item) => item._id === seat._id) + 1,
             })),

@@ -32,34 +32,6 @@ export function hideModal(element: HTMLElement)
     close();
 }
 
-export interface CollapseInstance {
-    show: () => void;
-    hide: () => void;
-    toggle: () => void;
-    dispose: () => void;
-}
-
-export function portfolioCollapse(element: HTMLElement)
-{
-    const bootstrap = (
-        globalThis as typeof globalThis & {
-            bootstrap?: {
-                Collapse: {
-                    getOrCreateInstance: (
-                        node: HTMLElement,
-                        options: Record<string, unknown>,
-                    ) => CollapseInstance;
-                };
-            };
-        }
-    ).bootstrap;
-
-    return bootstrap?.Collapse.getOrCreateInstance(element, {
-        toggle: false,
-        parent: element.closest(".results-leaderboard"),
-    });
-}
-
 export function bootstrapTooltip(element: HTMLElement, title: string)
 {
     const bootstrap = (

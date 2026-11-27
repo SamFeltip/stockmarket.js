@@ -100,8 +100,8 @@ describe("Stock history and investors", () =>
 
         expect(closed.game.priceHistory).toEqual(initial.game.priceHistory);
         const trade = { stockKey: 8, period: 0, bargainRound: 1, title: closed.user.name,
-            imageRoot: closed.user.profileRoot, quantity: 1000 };
-        const otherBuy = { ...trade, title: "pat" };
+            imageRoot: closed.user.profileRoot, quantity: 1000, playerId: closed.player._id };
+        const otherBuy = { ...trade, title: "pat", playerId: closed.players.find((player) => player.name === "pat")?._id };
         const sale = { ...trade, bargainRound: 3, quantity: -1000 };
 
         expect(closed.trades).toEqual([trade, otherBuy, sale]);

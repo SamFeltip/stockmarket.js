@@ -5,6 +5,7 @@ import { chartDateAxis, chartRoundCount, chartSeries } from "./price-history";
 import type { ChartPoint, ChartTrade } from "./price-history";
 import type { Board, Stock } from "./display-types";
 import { periodLabel, tooltipLabel, tradeLabel, tradeMarkerLayout, TradeStack } from "./TradeMarkers";
+import { PeriodBands } from "./PeriodBands";
 import { presentationForPack } from "./pack-presentation";
 
 const chartMargin = { top: 8, right: 12, bottom: 0, left: 0 };
@@ -16,25 +17,6 @@ const tooltipStyle = {
     background: "white", color: "#17251c", border: "1px solid #adb5aa", padding: "0.4rem",
     fontSize: "0.8rem", maxWidth: "min(12rem, 55vw)", whiteSpace: "normal",
 } as const;
-
-function PeriodBands({ rounds }: { rounds: number })
-{
-    const plot = usePlotArea();
-    if (!plot)
-    {
-        return null;
-    }
-
-    const width = plot.width / rounds;
-
-    return (
-        <ZIndexLayer zIndex={-110}>
-            {Array.from({ length: Math.ceil(rounds / 2) }, (_, index) => (
-                <rect key={index} x={plot.x + index * 2 * width} y={plot.y} width={width} height={plot.height} fill="#f3f4f3" />
-            ))}
-        </ZIndexLayer>
-    );
-}
 
 interface TouchSelection { point: ChartPoint; left: number }
 

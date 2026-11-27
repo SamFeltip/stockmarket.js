@@ -1,43 +1,58 @@
-import { Marquee } from "./Marquee";
 import { StockHistoryChart } from "./StockHistoryChart";
 import { stockHistory } from "./stock-history";
 import type { Board, Stock } from "./display-types";
 
-function HistoryCard({ board, stock }: { board: Board; stock: Stock })
+function HistoryCard({ board, stock, selected, onSelect }: {
+    board: Board; stock: Stock; selected: boolean; onSelect: (stockKey: number) => void;
+})
 {
     const history = stockHistory(board.game, stock.key, false, board.trades);
 
     return (
-        <article className="history-card bg-white text-black rounded">
-            <div className="history-chart">
-                <div>
+        <button
+            type="button"
+            className="history-card result-stock-button bg-white text-black rounded"
+            aria-pressed={selected}
+            aria-controls="results-main-chart"
+            aria-label={`Show ${stock.name} price history`}
+            onClick={() => onSelect(stock.key)}
+        >
+            <span className="history-chart">
+                <span>
                     <img src={stock.imagePath} alt="" draggable={false} />
-                    <h3>{stock.name}</h3>
-                </div>
+                    <strong>{stock.name}</strong>
+                </span>
                 <StockHistoryChart name={stock.name} history={history} />
-            </div>
-            <dl className="history-stats">
-                {[["Starting value", history.start], ["Max value", history.max], ["Min value", history.min]].map(([label, value]) => (
-                    <div key={label}>
-                        <dd>{`£${Number(value).toFixed(2)}`}</dd>
-                        <dt>{label}</dt>
-                    </div>
+            </span>
+            <span className="history-stats">
+                {([["Starting value", history.start], ["Max value", history.max], ["Min value", history.min]] as const).map(([label, value]) => (
+                    <span key={label}>
+                        <strong>{`£${value.toFixed(2)}`}</strong>
+                        <small>{label}</small>
+                    </span>
                 ))}
-            </dl>
-        </article>
+            </span>
+        </button>
     );
 }
 
-export function StockHistoryStrip({ board }: { board: Board })
+export function StockHistoryStrip({ board, stockKey, onSelect }: {
+    board: Board; stockKey: number | null; onSelect: (stockKey: number) => void;
+})
 {
-    const stocks = board.stocks.filter((stock) => stock.display);
-
     return (
         <section className="stock-history-strip" aria-label="Final stock price histories">
-            <h2 className="visually-hidden">Stock history</h2>
-            <Marquee label="Stock histories; drag or use arrow keys to browse">
-                {stocks.map((stock) => <HistoryCard key={stock.key} board={board} stock={stock} />)}
-            </Marquee>
+            <div className="result-stock-carousel">
+                {board.stocks.filter((stock) => stock.display).map((stock) => (
+                    <HistoryCard
+                        key={stock.key}
+                        board={board}
+                        stock={stock}
+                        selected={stock.key === stockKey}
+                        onSelect={onSelect}
+                    />
+                ))}
+            </div>
         </section>
     );
 }

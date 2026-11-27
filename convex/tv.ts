@@ -3,7 +3,7 @@ import { companyRoles } from "../shared/company-roles";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { fail, gameByCode, members, tradeHistory, netWorth, normalizeCode, revealProgress, roundInsights } from "./library";
+import { fail, gameByCode, members, tradeHistory, netWorth, netWorthHistory, normalizeCode, revealProgress, roundInsights } from "./library";
 import { publicIdentity } from "./npc/identity";
 import { spectatorHost } from "./game/hosting";
 import { launchGame } from "./launch";
@@ -157,9 +157,10 @@ export const board = query({
         const catalog = await displayGameStocks(readEngine(context), game);
         const stocks = catalog.filter((stock) => stock.display);
         const canReveal = game.status === "closed" || game.status === "special_insights";
-        const [revealed, trades] = await Promise.all([
+        const [revealed, trades, portfolioHistory] = await Promise.all([
             canReveal ? roundInsights(context, game) : [],
             separateSubscriptions ? [] : tradeHistory(context, game._id, seats.length, game.tradeHistoryStart),
+            netWorthHistory(context, game),
         ]);
         const reveal = canReveal ? {
             period: game.currentPeriod, trades,
@@ -203,7 +204,7 @@ export const board = query({
 
         return {
             canControl: Boolean(viewerId && viewerId === (displayHost ?? game.hostId) && !game.tvTokenHash),
-            reveal, trades,
+            reveal, trades, ...(portfolioHistory && { portfolioHistory }),
             latestPurchase: purchase ? { title: purchase.title, message: purchase.message } : null,
             game: { id: game._id, tradeHistoryStart: game.tradeHistoryStart, code: game.code, pack: game.pack,
                 tradingDates: publicTradingDates(game),

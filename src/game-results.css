@@ -1,0 +1,111 @@
+main:has(> .game-results) { justify-content: flex-start !important; overflow: visible !important; }
+
+.game-results {
+    flex-shrink: 0;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-areas: "heading" "main" "histories" "footer";
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 0.75rem;
+    padding: clamp(0.625rem, 2vw, 1rem);
+}
+.results-heading { grid-area: heading; }
+.results-heading h1 { font-size: clamp(1.75rem, 4dvh, 3rem); margin: 0; }
+.results-heading > p { font-size: 0.9rem; }
+.results-main { grid-area: main; display: grid; gap: 0.625rem; min-width: 0; min-height: 0; }
+.results-leaderboard {
+    display: flex;
+    list-style: none;
+    padding: 0.25rem;
+    margin: 0;
+    gap: 0.375rem;
+    min-width: 0;
+    overflow-x: auto;
+}
+.results-leaderboard, .result-stock-carousel { scrollbar-width: thin; scrollbar-color: #8d9c7d #204712; }
+.results-leaderboard > li { flex: 0 0 auto; min-width: 0; max-width: 100%; }
+.result-player-button {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
+    max-width: 100%;
+    border: 2px solid transparent;
+    border-radius: 0.5rem;
+    background: #0f2c12;
+    color: white;
+    text-align: left;
+}
+.result-player-button[aria-pressed="true"] { border-color: #56a8f5; background: white; color: #111; }
+.result-player-button > img { width: clamp(1.5rem, 4dvh, 2.25rem); aspect-ratio: 1; object-fit: cover; }
+.result-player-button strong { display: block; overflow-wrap: anywhere; font-size: 1rem; }
+.result-player-button > span:last-child > span { display: block; font-size: 0.75rem; }
+.result-rank { font-size: 0.85rem; font-weight: 700; }
+
+.results-main-chart {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 19rem;
+    min-height: clamp(19rem, 52dvh, 30rem);
+    padding: clamp(0.375rem, 1.5vw, 0.75rem);
+}
+.results-main-chart > h2 { color: #17251c; font-size: clamp(1.1rem, 2.5dvh, 1.5rem); margin: 0 0 0.25rem; }
+.results-main-chart :is(.results-chart, .stock-price-chart) { flex: 1 1 0; min-height: 0; min-width: 0; height: auto; }
+.results-chart { position: relative; }
+.results-history-note { font-size: 0.8rem; margin: 0 0 0.125rem; }
+.portfolio-end-avatar { clip-path: circle(50%) fill-box; }
+.portfolio-trade-marker { cursor: pointer; }
+.portfolio-trade-tooltip {
+    position: absolute;
+    inset: 0.125rem auto auto 0.25rem;
+    z-index: 1;
+    max-width: calc(100% - 0.5rem);
+    padding: 0.375rem 0.5rem;
+    border: 1px solid #adb5aa;
+    border-radius: 0.25rem;
+    background: white;
+    color: #17251c;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    text-align: left;
+    pointer-events: none;
+}
+.portfolio-trade-tooltip ul { list-style: none; margin: 0.25rem 0 0; padding: 0; }
+.portfolio-trade-tooltip img { width: 1rem; height: 1rem; object-fit: contain; margin-right: 0.25rem; }
+
+.stock-history-strip { grid-area: histories; min-width: 0; }
+.result-stock-carousel {
+    display: flex;
+    gap: 0.625rem;
+    padding: 0.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+}
+.result-stock-carousel .result-stock-button {
+    width: min(16rem, 72vw);
+    border: 2px solid transparent;
+    padding: 0.375rem 0.5rem;
+    scroll-snap-align: start;
+    text-align: center;
+}
+.result-stock-button[aria-pressed="true"] { border-color: #56a8f5; }
+.result-stock-button :is(.history-chart strong, .history-stats small) { display: block; font-size: 0.7rem; }
+.result-stock-button .history-stats strong { font-size: 0.85rem; font-weight: 500; }
+.game-results :is(.result-player-button, .result-stock-button):focus-visible {
+    outline: 2px solid #fff284;
+    outline-offset: 1px;
+}
+.results-footer { grid-area: footer; justify-content: center; }
+
+@media (min-width: 700px) {
+    .results-main { grid-template-columns: fit-content(25%) minmax(0, 1fr); }
+    .results-leaderboard { flex-direction: column; align-items: flex-start; overflow: auto; }
+}
+@media (min-width: 700px) and (min-height: 550px) {
+    .game-results { height: 100vh; height: 100dvh; }
+    .results-main-chart { min-height: 0; }
+}

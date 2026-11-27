@@ -136,6 +136,7 @@ async function legacyTradeHistory(context: QueryContext, gameId: Id<"games">, se
             stockKey, period, title, imageRoot, quantity,
             ...(debenturePayout !== undefined && { debenturePayout }),
             ...(redemptionName && { redemptionName }),
+            playerId: matched ? recorded[index].actorPlayerId : undefined,
             bargainRound: matched ? Math.floor(recorded[index].turn / seatCount) + 1 : undefined,
         }));
     });
@@ -161,10 +162,24 @@ export async function tradeHistory(context: QueryContext, gameId: Id<"games">, s
 
     return legacy.concat(recorded.flatMap((item) =>
     {
-        const { period, title, imageRoot, stockKey, quantity, bargainRound, debenturePayout, redemptionName } = item;
+        const { period, title, imageRoot, stockKey, quantity, playerId, bargainRound,
+            debenturePayout, redemptionName } = item;
 
         return stockKey !== undefined && quantity ? [{ period, title, imageRoot, stockKey, quantity,
-            bargainRound, ...(debenturePayout !== undefined && { debenturePayout }),
+            playerId, bargainRound, ...(debenturePayout !== undefined && { debenturePayout }),
             ...(redemptionName && { redemptionName }) }] : [];
     }));
+}
+
+export async function netWorthHistory(context: QueryContext, game: Document_<"games">)
+{
+    if (game.status !== "finished")
+    {
+        return undefined;
+    }
+
+    const summaries = await context.db.query("periodSummaries").withIndex("by_game_period",
+        (q) => q.eq("gameId", game._id)).collect();
+
+    return summaries.flatMap(({ period, netWorth }) => netWorth ? [{ round: period + 1, netWorth }] : []);
 }

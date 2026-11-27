@@ -31,6 +31,7 @@ export function chartRoundCount(game: Pick<PriceHistoryGame, "pack" | "currentPe
 
 export interface ChartTrade {
     stockKey: number;
+    playerId?: string;
     period: number;
     bargainRound?: number;
     debenturePayout?: number;
