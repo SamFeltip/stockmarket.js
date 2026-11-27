@@ -35,7 +35,6 @@ export const get = query({
                     .filter((role) => role.playerId === seat._id)
                     .map((role) => ({ stockKey: stock.key, role: role.role }))),
                 cash: seat.cash, holdings: seat.holdings, active: seat.active, ...display,
-                npcDifficulty: display.kind === "npc" ? seat.npcDifficulty ?? game.npcDifficulty ?? "medium" : undefined,
                 netWorth: netWorth(seat, game) };
         }));
         const ranking = [...players].toSorted((a, b) => b.netWorth - a.netWorth);
@@ -64,7 +63,7 @@ export const get = query({
                 revealProgress: reveal && !separateSubscriptions
                     ? await revealProgress(context, game) : game.revealProgress,
                 targetedSuspensions: game.targetedSuspensions, tradingSuspensions: game.tradingSuspensions,
-                rightsIssue: game.rightsIssue, npcDifficulty: game.npcDifficulty ?? "medium" },
+                rightsIssue: game.rightsIssue },
             debentureOffers: claims,
             player, user: { _id: user._id, name: user.name, profileRoot: user.profileRoot }, stocks, feed,
             trades,

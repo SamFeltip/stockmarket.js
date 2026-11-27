@@ -2,7 +2,7 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { packIds } from "../shared/packs";
-import { roster, npcDifficulties } from "../../stockmarket-shared/src/npc-catalog";
+import { roster } from "../../stockmarket-shared/src/npc-catalog";
 
 export const stockFields = {
     key: v.number(), name: v.string(), startingValue: v.number(), imagePath: v.string(),
@@ -14,8 +14,6 @@ export const insightFields = {
 };
 
 export const companyRoleValidator = v.union(v.literal("chairman"), v.literal("director"));
-
-export const difficultyValidator = v.union(...npcDifficulties.map((level) => v.literal(level)));
 
 export const personalityValidator = v.union(...roster.map((entry) => v.literal(entry.id)));
 
@@ -45,7 +43,7 @@ export default defineSchema({
         tvTokenHash: v.optional(v.string()),
         spectatorHostId: v.optional(v.id("users")),
         code: v.string(), hostId: v.optional(v.id("users")), currentUserId: v.optional(v.id("users")),
-        currentPlayerId: v.optional(v.id("players")), npcDifficulty: v.optional(difficultyValidator),
+        currentPlayerId: v.optional(v.id("players")), npcDifficulty: v.optional(v.string()),
         rulesVersion: v.optional(v.number()), rosterRevision: v.optional(v.number()),
         catalogVersion: v.optional(v.string()), tradeHistoryStart: v.optional(v.number()),
         periodCount: v.number(), currentPeriod: v.number(), turn: v.number(),
@@ -80,7 +78,7 @@ export default defineSchema({
         gameId: v.id("games"), userId: v.optional(v.id("users")),
         controller: v.optional(v.union(v.object({ kind: v.literal("human"), userId: v.id("users") }),
             v.object({ kind: v.literal("npc"), personality: personalityValidator }))),
-        npcDifficulty: v.optional(difficultyValidator),
+        npcDifficulty: v.optional(v.string()),
         seatOrder: v.optional(v.number()), periodStartRanking: v.optional(v.number()), cash: v.number(),
         active: v.boolean(),
         directorSince: v.optional(v.array(v.object({ stockKey: v.number(), order: v.number() }))),

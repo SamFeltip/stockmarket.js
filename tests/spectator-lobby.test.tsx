@@ -38,7 +38,7 @@ it("uses normal mobile lobby controls and the same NPC management on the spectat
     {
         expect(html).toContain("Add NPC");
         expect(html).toContain("npc-remove-button");
-        expect(html).toContain("difficulty: medium");
+        expect(html).toContain(">NPC</p>");
         expect(html).toContain("Launch Game");
         expect(html).toContain("Game length");
 
@@ -56,7 +56,7 @@ it("uses normal mobile lobby controls and the same NPC management on the spectat
 
     expect(guestHtml).not.toContain("Add NPC");
     expect(guestHtml).not.toContain("npc-remove-button");
-    expect(guestHtml).toContain("NPC · Medium");
+    expect(guestHtml).toContain(">NPC</p>");
 
     const closed = { ...phone, game: { ...phone.game, status: "closed" as const }, stocks: [], insights: [] };
     const mobileSummary = render(<RoundEnd board={closed} />);

@@ -5,7 +5,7 @@ import { currentUser, gameByCode, fail, members } from "../library";
 import type { Doc as Document_ } from "../_generated/dataModel";
 import { packStartingCash } from "../../../stockmarket-shared/src/engine/packRules";
 import { maximumPlayers, minimumPlayers } from "../../shared/rules";
-import { difficultyValidator, personalityValidator } from "../schema";
+import { personalityValidator } from "../schema";
 import { createNpcGameConfig, prepareNpcState, roster } from "../../../stockmarket-shared/src/npc";
 import { phoneHost, spectatorHost } from "../game/hosting";
 
@@ -66,7 +66,6 @@ async function addSeats(
         const playerId = await context.db.insert("players", {
             gameId: game._id,
             controller: { kind: "npc", personality },
-            npcDifficulty: game.npcDifficulty ?? "medium",
             seatOrder: seatOrder++,
             cash: packStartingCash(game.pack),
             active: true,
@@ -83,7 +82,6 @@ async function addSeats(
     await context.db.patch(config._id, { queue });
     await context.db.patch(game._id, {
         rosterRevision: (game.rosterRevision ?? 0) + 1,
-        npcDifficulty: game.npcDifficulty ?? "medium",
     });
 }
 
@@ -134,41 +132,6 @@ export const remove = mutation({
 
         await context.db.delete(playerId);
         await context.db.patch(game._id, { rosterRevision: (game.rosterRevision ?? 0) + 1 });
-    },
-});
-
-export const setDifficulty = mutation({
-    args: {
-        code: v.string(),
-        difficulty: difficultyValidator,
-        playerId: v.optional(v.id("players")),
-    },
-    handler: async (context, { code, difficulty, playerId }) =>
-    {
-        const { game } = await hostLobby(context, code);
-        if (playerId)
-        {
-            const player = await context.db.get(playerId);
-            if (player?.gameId !== game._id || player.controller?.kind !== "npc")
-            {
-                fail("Choose an NPC in this lobby");
-            }
-
-            await context.db.patch(playerId, { npcDifficulty: difficulty });
-
-            return;
-        }
-
-        // Keep the former game-wide endpoint compatible with existing clients and fixtures.
-        await context.db.patch(game._id, { npcDifficulty: difficulty });
-
-        for (const player of await members(context, game._id))
-        {
-            if (player.controller?.kind === "npc")
-            {
-                await context.db.patch(player._id, { npcDifficulty: difficulty });
-            }
-        }
     },
 });
 

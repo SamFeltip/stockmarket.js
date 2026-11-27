@@ -6,7 +6,7 @@ import { Alert, useAction } from "../shared";
 import { NpcIdentity } from "./NpcIdentity";
 import type { Board } from "../types";
 
-type LobbyPlayer = Pick<Board["players"][number], "_id" | "name" | "profileRoot" | "kind" | "npcDifficulty" | "tagline">
+type LobbyPlayer = Pick<Board["players"][number], "_id" | "name" | "profileRoot" | "kind" | "tagline">
   & { npcPersonality?: string };
 interface LobbyBoard {
     game: Pick<Board["game"], "code"> & Partial<Pick<Board["game"], "hostId">>;
@@ -19,7 +19,6 @@ export function NpcLobbyControls({ board, canManage }: { board: LobbyBoard; canM
     const add = useMutation(api.npc.lobby.add);
     const remove = useMutation(api.npc.lobby.remove);
     const setPersonality = useMutation(api.npc.lobby.setPersonality);
-    const setDifficulty = useMutation(api.npc.lobby.setDifficulty);
     const { run, busy, error } = useAction();
     const { game, players, user } = board;
     const host = canManage ?? Boolean(user && user._id === game.hostId);
@@ -78,32 +77,7 @@ export function NpcLobbyControls({ board, canManage }: { board: LobbyBoard; canM
                             )}
                         </div>
                         <h3>{player.name}</h3>
-                        {player.kind === "npc"
-                          && (host ? (
-                              <div className="npc-lobby-settings">
-                                  <select
-                                      className="form-select bg-dark text-white border-0 npc-difficulty-button"
-                                      aria-label={`${player.name} difficulty: ${player.npcDifficulty ?? "medium"}`}
-                                      value={player.npcDifficulty ?? "medium"}
-                                      disabled={busy}
-                                      onChange={(event) =>
-                                      {
-                                          const difficulty = event.target.value as "easy" | "medium" | "hard";
-
-                                          void run(() => setDifficulty({ code: game.code,
-                                              playerId: player._id, difficulty }));
-                                      }}
-                                  >
-                                      <optgroup label="Difficulty">
-                                          <option value="easy">Easy</option>
-                                          <option value="medium">Medium</option>
-                                          <option value="hard">Hard</option>
-                                      </optgroup>
-                                  </select>
-                              </div>
-                          ) : (
-                              <NpcIdentity player={player} />
-                          ))}
+                        <NpcIdentity player={player} />
                     </article>
                 ))}
                 {canAdd && (

@@ -36,11 +36,11 @@ it("renders the manual Add NPC tile, per-NPC controls and launch tooltip without
 
     expect(host).toContain("Add NPC");
     expect(host).toContain("Remove ");
-    expect(host).toContain("difficulty: medium");
+    expect(host).toContain(">NPC</p>");
     expect(host).toContain("npc-remove-button");
     expect(host).toContain("npc-personality-button");
     expect(host.match(/npc-personality-button/g)).toHaveLength(2);
-    expect(host.indexOf("npc-personality-button")).toBeLessThan(host.indexOf("npc-difficulty-button"));
+    expect(host).not.toContain("npc-difficulty-button");
     expect(host).not.toContain("Tap NPC portraits to change personality.");
     expect(host).not.toContain("npc-personality-select");
     expect(host).not.toContain("NPC difficulty</legend>");
@@ -52,7 +52,7 @@ it("renders the manual Add NPC tile, per-NPC controls and launch tooltip without
 
     const guest = render(await bob.query(api.board.get, { code: "test" }));
 
-    expect(guest).toContain("NPC · Medium");
+    expect(guest).toContain(">NPC</p>");
     expect(guest).not.toContain("npc-add-tile");
     expect(guest).not.toContain("npc-remove-button");
     expect(guest).not.toContain("npc-difficulty-button");
@@ -77,7 +77,7 @@ it("shows the NPC portrait and identity inside its portfolio without any private
     expect(html.indexOf(npc.name)).toBeGreaterThan(html.indexOf("id=\"portfolio\""));
     expect(html).toContain(npc.profileRoot);
     expect(html).toContain(npc.tagline);
-    expect(html).toContain("NPC · Medium");
+    expect(html).toContain(">NPC</p>");
     expect(html).not.toContain("Your Insights");
     expect(html).not.toContain("confidence");
     const status = renderToStaticMarkup(

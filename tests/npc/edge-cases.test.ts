@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { decide, emptyMemory, isLegalProposal } from "../../packages/npc-engine/src";
+import { emptyMemory } from "../../packages/npc-engine/src";
 import { updateMemory } from "../../packages/npc-engine/src/memory";
-import { transition } from "../../packages/game-contracts/src";
 import { observation } from "./fixtures";
 import { setup } from "../game-setup";
 import { api, internal } from "../../convex/_generated/api";
@@ -15,37 +14,6 @@ afterEach(() =>
     vi.clearAllTimers();
     vi.useRealTimers();
     vi.unstubAllEnvs();
-});
-it("preserves Medium Morgan's cash reserve while rebalancing an existing portfolio", () =>
-{
-    const base = observation();
-    const players = base.players.map((seat) =>
-        seat.id === "p0"
-            ? {
-                ...seat,
-                cash: 15_000,
-                holdings: [
-                    { stockKey: 7, quantity: 20_000 },
-                    { stockKey: 8, quantity: 0 },
-                ],
-            }
-            : seat,
-    );
-    const input = observation({ players, ownInsights: [{ id: "c", stockKey: 8, value: 3 }] });
-    const result = decide(
-        input,
-        { personality: "morgan", difficulty: "medium" },
-        emptyMemory(),
-        "reserve",
-    );
-    if (!isLegalProposal(result.action, input.legalActions))
-    {
-        throw new Error("Expected a legal trade");
-    }
-
-    const after = transition(input, result.action).players.find((seat) => seat.id === "p0")!;
-
-    expect(after.cash).toBeGreaterThanOrEqual(55_000 * 0.2);
 });
 it("learns following from two separate responses and does not count the same event twice", () =>
 {

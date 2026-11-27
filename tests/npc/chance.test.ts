@@ -50,17 +50,14 @@ async function fixture(kind: "loan" | "debenture" | "rights")
     return { ...result, board, npc, insightId, job, observe };
 }
 
-it("allows every personality and difficulty to play chance cards and checks exact ownership and target", () =>
+it("allows every personality to play chance cards and checks exact ownership and target", () =>
 {
     const action = { kind: "government-loan", insightId: "own-card" } as const;
     const input = observation({ prices: [{ stockKey: 7, value: 0 }], chanceOffers: [{ action, amount: 10_000 }] });
     for (const personality of roster)
     {
-        for (const difficulty of ["easy", "medium", "hard"] as const)
-        {
-            expect(decide(input, { personality: personality.id, difficulty }, emptyMemory(), "cards").action)
-                .toEqual(action);
-        }
+        expect(decide(input, { personality: personality.id }, emptyMemory(), "cards").action)
+            .toEqual(action);
     }
 
     expect(isLegalProposal({ ...action, insightId: "opponent-card" }, [action])).toBe(false);

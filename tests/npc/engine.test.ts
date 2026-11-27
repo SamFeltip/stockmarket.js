@@ -5,34 +5,27 @@ import { updateMemory } from "../../packages/npc-engine/src/memory";
 import { plan } from "../../packages/npc-engine/src/planning";
 import { transition } from "../../packages/game-contracts/src";
 import { observation } from "./fixtures";
-import type { Difficulty, NpcObservation } from "../../packages/game-contracts/src";
+import type { NpcObservation } from "../../packages/game-contracts/src";
 
 describe("NPC profiles", () =>
 {
     for (const personality of roster)
     {
-        for (const difficulty of [
-            "easy",
-            "medium",
-            "hard",
-        ] as const satisfies readonly Difficulty[])
+        it(`${personality.name} is deterministic, legal and leaves its input untouched`, () =>
         {
-            it(`${personality.name} ${difficulty} is deterministic, legal and leaves its input untouched`, () =>
-            {
-                const input = observation();
-                const saved = JSON.stringify(input);
-                const profile = { personality: personality.id, difficulty };
-                const result = decide(input, profile, emptyMemory(), "profile-fixture");
+            const input = observation();
+            const saved = JSON.stringify(input);
+            const profile = { personality: personality.id };
+            const result = decide(input, profile, emptyMemory(), "profile-fixture");
 
-                expect(result).toEqual(decide(input, profile, emptyMemory(), "profile-fixture"));
-                expect(isLegalProposal(result.action, input.legalActions)).toBe(true);
-                expect(JSON.stringify(input)).toBe(saved);
-                expect(result.nextMemory.version).toBe(1);
-            });
-        }
+            expect(result).toEqual(decide(input, profile, emptyMemory(), "profile-fixture"));
+            expect(isLegalProposal(result.action, input.legalActions)).toBe(true);
+            expect(JSON.stringify(input)).toBe(saved);
+            expect(result.nextMemory.version).toBe(1);
+        });
     }
 
-    it("keeps Easy Frankie's favourite in Classic, sells it on a loss in Frantic, and never trades a zero price", () =>
+    it("keeps Frankie's favourite in Classic, sells it on a loss in Frantic, and never trades a zero price", () =>
     {
         const input = observation();
         const players = input.players.map((seat) =>
@@ -52,7 +45,7 @@ describe("NPC profiles", () =>
         expect(
             decide(
                 observation({ players, ownInsights: negative }),
-                { personality: "frankie", difficulty: "easy" },
+                { personality: "frankie" },
                 emptyMemory(),
                 "loyal",
             ).action.kind,
@@ -60,7 +53,7 @@ describe("NPC profiles", () =>
         expect(
             decide(
                 observation({ pack: "frantic", players, ownInsights: negative }),
-                { personality: "frankie", difficulty: "easy" },
+                { personality: "frankie" },
                 emptyMemory(),
                 "loyal",
             ).action,
@@ -68,7 +61,7 @@ describe("NPC profiles", () =>
         expect(
             decide(
                 observation({ prices: [{ stockKey: 7, value: 0 }] }),
-                { personality: "frankie", difficulty: "easy" },
+                { personality: "frankie" },
                 emptyMemory(),
                 "zero",
             ).action.kind,
@@ -88,11 +81,11 @@ describe("NPC profiles", () =>
         });
 
         expect(
-            decide(input, { personality: "casey", difficulty: "easy" }, emptyMemory(), "copy")
+            decide(input, { personality: "casey" }, emptyMemory(), "copy")
                 .action.kind,
         ).toBe("pass");
     });
-    it("Easy Ada acts on an individual positive card while Medium Ada sums contradictory cards", () =>
+    it("Ada sums contradictory cards", () =>
     {
         const input = observation({
             ownInsights: [
@@ -102,11 +95,7 @@ describe("NPC profiles", () =>
         });
 
         expect(
-            decide(input, { personality: "ada", difficulty: "easy" }, emptyMemory(), "cards").action
-                .kind,
-        ).toBe("buy");
-        expect(
-            decide(input, { personality: "ada", difficulty: "medium" }, emptyMemory(), "cards")
+            decide(input, { personality: "ada" }, emptyMemory(), "cards")
                 .action.kind,
         ).toBe("pass");
     });
@@ -130,7 +119,7 @@ describe("NPC profiles", () =>
             ),
         ).toThrow("cannot supply");
     });
-    it("Felix reserves actions to unwind and Medium/Hard skip final-period bait", () =>
+    it("Felix requires susceptible followers and time to unwind a bluff", () =>
     {
         const negative = observation().ownInsights.map((card) => ({
             ...card,
@@ -143,35 +132,17 @@ describe("NPC profiles", () =>
                 { stockKey: 8, value: 2.5 },
             ],
         });
-        const first = decide(
-            input,
-            { personality: "felix", difficulty: "easy" },
-            emptyMemory(),
-            "bait",
-        );
+        const profile = { personality: "felix" } as const;
+        const memory = { ...emptyMemory(), followers: [{ playerId: "p1", responses: 2 }] };
+        const first = decide(input, profile, memory, "bait");
 
         expect(first.reason).toBe("bluff");
         expect(first.nextMemory.bait?.quantity).toBe(1000);
-
-        for (const difficulty of ["medium", "hard"] as const)
-        {
-            expect(
-                decide(
-                    observation({ ...input, period: 5 }),
-                    { personality: "felix", difficulty },
-                    emptyMemory(),
-                    "final",
-                ).reason,
-            ).not.toBe("bluff");
-            expect(
-                decide(
-                    observation({ ...input, actionsRemaining: 2 }),
-                    { personality: "felix", difficulty },
-                    emptyMemory(),
-                    "budget",
-                ).reason,
-            ).not.toBe("bluff");
-        }
+        expect(decide(input, profile, emptyMemory(), "bait").reason).not.toBe("bluff");
+        expect(decide(observation({ ...input, period: 5 }), profile, memory, "final").reason)
+            .not.toBe("bluff");
+        expect(decide(observation({ ...input, actionsRemaining: 2 }), profile, memory, "budget").reason)
+            .not.toBe("bluff");
     });
     it("Morgan can sell to fund a better purchase and values passing with no opportunity", () =>
     {
@@ -210,7 +181,7 @@ describe("NPC profiles", () =>
         const input = observation({ players: base.players.slice(0, 2), opponentDrawSize: 1, ownInsights, catalog });
         for (const pack of ["classic", "frantic", "tech"] as const)
         {
-            const result = decide(observation({ ...input, pack }), { personality: "sophie", difficulty: "hard" },
+            const result = decide(observation({ ...input, pack }), { personality: "sophie" },
                 emptyMemory(), "all-in");
 
             expect(result.action).toEqual({ kind: "buy", stockKey: 8, quantity: 24_000 });
@@ -227,7 +198,7 @@ describe("NPC profiles", () =>
             players, ownInsights: cards, catalog: cards, opponentDrawSize: 0, actionsRemaining: 2,
         });
         const memory = emptyMemory();
-        const profile = { personality: "jamie", difficulty: "hard" } as const;
+        const profile = { personality: "jamie" } as const;
         const expectedSale = { kind: "sell", stockKey: 7, quantity: 30_000 } as const;
 
         expect(decide(input, { ...profile, personality: "sophie" }, memory, "rebalance").action).toEqual({ kind: "pass" });

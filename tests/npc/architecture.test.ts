@@ -71,7 +71,7 @@ it("keeps the web application behind the public NPC boundary", () =>
         const source = readFileSync(file, "utf8");
         for (const item of ts.preProcessFile(source).importedFiles)
         {
-            expect(item.fileName, file).not.toMatch(/npc-engine|\/personalities\/|\/npc.*\/(?:memory|difficulty|planning|estimate)$/);
+            expect(item.fileName, file).not.toMatch(/npc-engine|\/personalities\/|\/npc.*\/(?:memory|limits|planning|estimate)$/);
         }
     }
 
@@ -80,7 +80,7 @@ it("keeps the web application behind the public NPC boundary", () =>
     expect(persistence).not.toMatch(/JSON\.(?:parse|stringify)|NpcMemory|emptyMemory/);
     const worker = readFileSync(path.resolve("convex/npc/worker.ts"), "utf8");
 
-    expect(worker).not.toMatch(/personality|npcDifficulty|retain-cash|isLegalProposal|nextMemory|config\??\.engineVersion/);
+    expect(worker).not.toMatch(/personality|retain-cash|isLegalProposal|nextMemory|config\??\.engineVersion/);
 });
 it("prevents core game modules from importing NPC integration or strategy transitively", () =>
 {

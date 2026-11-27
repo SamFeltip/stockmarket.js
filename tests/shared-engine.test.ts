@@ -60,7 +60,7 @@ it("replays a full game identically through Convex endpoints and the in-memory a
     while (result.decision)
     {
         const decision = result.decision;
-        const selected = npcAction(decision, { personality: "morgan", difficulty: "medium" },
+        const selected = npcAction(decision, { personality: "morgan" },
             memories.get(decision.playerId) ?? emptyMemory(), `parity:${decision.token}`);
         const action = selected.action;
         const client = clientByPlayer.get(decision.playerId)!;

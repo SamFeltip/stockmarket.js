@@ -69,7 +69,7 @@ export const create = mutation({
         await context.db.insert("games", {
             code, tvTokenHash: hash, ...market, currentPeriod: 0,
             turn: 0, status: "waiting", suspended: [],
-            tradeHistoryStart: 0, rulesVersion: 2, npcDifficulty: "medium", rosterRevision: 0,
+            tradeHistoryStart: 0, rulesVersion: 2, rosterRevision: 0,
         });
 
         return code;
@@ -185,7 +185,6 @@ export const board = query({
 
             return {
                 id: seat._id, name: display.name, profileRoot: display.profileRoot, kind: display.kind,
-                npcDifficulty: seat.controller?.kind === "npc" ? seat.npcDifficulty ?? game.npcDifficulty ?? "medium" : undefined,
                 tagline: display.tagline, npcPersonality: display.npcPersonality,
                 roles: stocks.flatMap((stock) => companyRoles(seats, stock.key)
                     .filter((role) => role.playerId === seat._id)

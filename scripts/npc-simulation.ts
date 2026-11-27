@@ -10,7 +10,7 @@ function proxy(input: NpcObservation, style: number, next: () => number): Action
     if (style < 2)
     {
         const action = decide(input, {
-            personality: style === 0 ? "morgan" : "casey", difficulty: "easy",
+            personality: style === 0 ? "frankie" : "casey",
         }, emptyMemory(), String(next())).action;
 
         return action.kind === "buy" || action.kind === "sell" || action.kind === "pass" ? action : { kind: "pass" };
@@ -27,14 +27,14 @@ export async function simulate(seed: number, profile: NpcProfile, heldOut: boole
     const next = random(`proxy:${seed}`);
     const assignment = shuffled(roster.filter((item) => item.id !== profile.personality), random(`roster:${seed}`));
     const profiles: (NpcProfile | undefined)[] = [profile, undefined,
-        ...assignment.slice(0, seats - 2).map((item) => ({ personality: item.id, difficulty: "medium" as const }))];
+        ...assignment.slice(0, seats - 2).map((item) => ({ personality: item.id }))];
     const order = shuffled(Array.from({ length: seats }, (_, index) => index), random(`order:${seed}`));
     const initial = (await environment.current()).decision!;
     const ids = initial.observation.players.map((player) => player.id);
     const focusId = ids[order.indexOf(0)];
     const memories = new Map<string, NpcMemory>();
     const result: Result = {
-        personality: profile.personality, difficulty: profile.difficulty, heldOut, won: false, wealth: 0,
+        personality: profile.personality, heldOut, won: false, wealth: 0,
         cashFraction: 0, concentration: 0, passes: 0, actions: 0, reversals: 0, bluffs: 0, following: 0,
         bluffResponses: 0, latency: [], fallbacks: 0, seed,
     };
@@ -49,7 +49,7 @@ export async function simulate(seed: number, profile: NpcProfile, heldOut: boole
         const actorProfile = profiles[order[index]];
         const memory = memories.get(decision.playerId) ?? emptyMemory();
         const started = performance.now();
-        const selected = npcAction(decision, actorProfile ?? { personality: "morgan", difficulty: "easy" },
+        const selected = npcAction(decision, actorProfile ?? { personality: "frankie" },
             memory, `decision:${seed}:${decision.token}`);
         const elapsed = performance.now() - started;
         const action = !actorProfile && decision.phase === "trading" ? proxy(input, seed % 3, next) : selected.action;

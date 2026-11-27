@@ -25,7 +25,7 @@ export const backfillSeats = internalMutation({
 
             await context.db.patch(game._id, {
                 currentPlayerId: game.currentPlayerId ?? current?._id, rulesVersion: game.rulesVersion ?? 1,
-                npcDifficulty: game.npcDifficulty ?? "medium", rosterRevision: game.rosterRevision ?? 0,
+                rosterRevision: game.rosterRevision ?? 0,
             });
         }
 
@@ -53,5 +53,24 @@ export const validateSeats = internalMutation({
         }
 
         return { checked: games.length, invalid, done: page.isDone, cursor: page.continueCursor };
+    },
+});
+
+export const clearNpcDifficulty = internalMutation({
+    args: { table: v.union(v.literal("games"), v.literal("players")), cursor: v.union(v.string(), v.null()) },
+    handler: async (context, { table, cursor }) =>
+    {
+        const page = await context.db.query(table).paginate({ cursor, numItems: 100 });
+        let cleared = 0;
+        for (const row of page.page)
+        {
+            if (row.npcDifficulty !== undefined)
+            {
+                await context.db.patch(row._id, { npcDifficulty: undefined });
+                cleared++;
+            }
+        }
+
+        return { cleared, cursor: page.continueCursor, done: page.isDone };
     },
 });

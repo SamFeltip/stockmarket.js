@@ -43,10 +43,6 @@ describe("Complete mixed games", () =>
                     await sam.mutation(api.npc.lobby.add, { code: "test" });
                 }
 
-                await sam.mutation(api.npc.lobby.setDifficulty, {
-                    code: "test",
-                    difficulty: lastPeriod === 5 ? "hard" : "medium",
-                });
                 const clientsById = new Map(
                     await Promise.all(
                         clients.map(async (client) =>

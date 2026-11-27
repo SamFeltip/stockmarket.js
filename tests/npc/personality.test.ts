@@ -28,7 +28,7 @@ it("adds repeated personalities as independent seats with independent state", as
     await expect(sam.mutation(api.npc.lobby.add, { code: "test", personality: "felix" })).rejects.toThrow("full");
 });
 
-it("changes one NPC's personality, portrait and name while retaining its seat and difficulty", async () =>
+it("changes one NPC's personality, portrait and name while retaining its seat", async () =>
 {
     const { sam } = await setup(5, 2);
 
@@ -38,13 +38,12 @@ it("changes one NPC's personality, portrait and name while retaining its seat an
     const npc = before.players[2];
     const other = before.players[3];
 
-    await sam.mutation(api.npc.lobby.setDifficulty, { code: "test", playerId: npc._id, difficulty: "hard" });
     await sam.mutation(api.npc.lobby.setPersonality, { code: "test", playerId: npc._id, personality: "felix" });
     const after = await sam.query(api.board.get, { code: "test" });
     const felix = roster.find((entry) => entry.id === "felix")!;
 
     expect(after.players[2]).toMatchObject({ _id: npc._id, name: felix.name, profileRoot: felix.portrait,
-        npcPersonality: "felix", npcDifficulty: "hard", cash: npc.cash, holdings: npc.holdings });
+        npcPersonality: "felix", cash: npc.cash, holdings: npc.holdings });
     expect(after.players[3]).toEqual(other);
     const display = await sam.query(api.tv.board, { code: "test" });
 

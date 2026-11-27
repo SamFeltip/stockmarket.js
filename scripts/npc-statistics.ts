@@ -1,9 +1,7 @@
 import { roster } from "../packages/npc-engine/src/roster";
-import type { Difficulty } from "../packages/game-contracts/src";
 
 export interface Result {
     personality: string;
-    difficulty: Difficulty;
     heldOut: boolean;
     won: boolean;
     wealth: number;
@@ -32,78 +30,56 @@ export function wilsonInterval(rate: number, count: number): number[]
 
 export function pairedComparisons(results: readonly Result[])
 {
-    return roster.flatMap((entry) =>
-        [false, true].flatMap((heldOut) =>
-            (["medium", "hard"] as const).map((difficulty) =>
-            {
-                const previous = difficulty === "hard" ? "medium" : "easy";
-                const rows = results.filter(
-                    (row) =>
-                        row.personality === entry.id
-                        && row.difficulty === difficulty
-                        && row.heldOut === heldOut,
-                );
-                const deltas = rows.map(
-                    (row) =>
-                        row.wealth
-                        - results.find(
-                            (other) =>
-                                other.personality === entry.id
-                                && other.difficulty === previous
-                                && other.seed === row.seed,
-                        )!.wealth,
-                );
-                const mean = deltas.reduce((sum, value) => sum + value, 0) / deltas.length;
-                const error
-                    = 1.96
-                      * Math.sqrt(
-                          deltas.reduce((sum, value) => sum + (value - mean) ** 2, 0)
-                          / deltas.length
-                          / deltas.length,
-                      );
+    const benchmark = new Map(results.filter((row) => row.personality === "morgan")
+        .map((row) => [row.seed, row.wealth]));
 
-                return {
-                    personality: entry.id,
-                    heldOut,
-                    comparison: `${difficulty} minus ${previous}`,
-                    seeds: deltas.length,
-                    averageWealthDifference: mean,
-                    interval95: [mean - error, mean + error],
-                };
-            }),
-        ),
+    return roster.filter((entry) => entry.id !== "morgan").flatMap((entry) =>
+        [false, true].map((heldOut) =>
+        {
+            const rows = results.filter((row) => row.personality === entry.id && row.heldOut === heldOut);
+            const deltas = rows.map((row) => row.wealth - benchmark.get(row.seed)!);
+            const mean = deltas.reduce((sum, value) => sum + value, 0) / deltas.length;
+            const error = 1.96 * Math.sqrt(
+                deltas.reduce((sum, value) => sum + (value - mean) ** 2, 0) / deltas.length ** 2,
+            );
+
+            return {
+                personality: entry.id,
+                heldOut,
+                comparison: "wealth minus Morgan",
+                seeds: deltas.length,
+                averageWealthDifference: mean,
+                interval95: [mean - error, mean + error],
+            };
+        }),
     );
 }
 
 export function felixProxyBreakdown(results: readonly Result[])
 {
-    return (["easy", "medium", "hard"] as const).flatMap((difficulty) =>
-        ["cautious", "following", "random-legal"].map((proxy, style) =>
-        {
-            const rows = results.filter(
-                (row) =>
-                    row.personality === "felix"
-                    && row.difficulty === difficulty
-                    && row.seed % 3 === style,
-            );
-            const mean = (function_: (row: Result) => number) =>
-                rows.reduce((sum, row) => sum + function_(row), 0) / rows.length;
+    return ["loyal", "following", "random-legal"].map((proxy, style) =>
+    {
+        const rows = results.filter(
+            (row) =>
+                row.personality === "felix"
+                && row.seed % 3 === style,
+        );
+        const mean = (function_: (row: Result) => number) =>
+            rows.reduce((sum, row) => sum + function_(row), 0) / rows.length;
 
-            return {
-                difficulty,
-                proxy,
-                games: rows.length,
-                winRate: mean((row) => Number(row.won)),
-                averageWealth: mean((row) => row.wealth),
-                bluffsPerGame: mean((row) => row.bluffs),
-                followingPerGame: mean((row) => row.following),
-                responsesPerBluff:
-                    rows.reduce((sum, row) => sum + row.bluffResponses, 0)
-                    / Math.max(
-                        1,
-                        rows.reduce((sum, row) => sum + row.bluffs, 0),
-                    ),
-            };
-        }),
-    );
+        return {
+            proxy,
+            games: rows.length,
+            winRate: mean((row) => Number(row.won)),
+            averageWealth: mean((row) => row.wealth),
+            bluffsPerGame: mean((row) => row.bluffs),
+            followingPerGame: mean((row) => row.following),
+            responsesPerBluff:
+                rows.reduce((sum, row) => sum + row.bluffResponses, 0)
+                / Math.max(
+                    1,
+                    rows.reduce((sum, row) => sum + row.bluffs, 0),
+                ),
+        };
+    });
 }

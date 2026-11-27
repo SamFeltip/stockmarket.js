@@ -176,7 +176,7 @@ describe("NPC scheduler and privacy", () =>
         const after = await observe();
 
         expect(after).toEqual(before);
-        const profile = { personality: "morgan", difficulty: "hard" } as const;
+        const profile = { personality: "morgan" } as const;
 
         expect(decide(before, profile, emptyMemory(), "fair")).toEqual(
             decide(after, profile, emptyMemory(), "fair"),

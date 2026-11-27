@@ -106,6 +106,6 @@ The large-screen layout uses the TV lobby, dashboard, reveals and results stylin
 
 ### Spectator and phone lobby controls
 
-In web spectator-created games, the creator remains the spectator controller and takes no seat. The first phone player receives the normal host lobby, including NPC add/remove, per-NPC difficulty, game length and launch controls. The spectator creator has those NPC controls on the display too, and can launch a four-to-six-player roster, including an all-NPC roster.
+In web spectator-created games, the creator remains the spectator controller and takes no seat. The first phone player receives the normal host lobby, including NPC add/remove, NPC personality, game length and launch controls. The spectator creator has those NPC controls on the display too, and can launch a two-to-six-player roster, including an all-NPC roster.
 
 After trading closes, phones show the normal reveals and summary but wait for the spectator display to advance or finish the game. `rounds:next` rejects phone progression for these games; the authenticated spectator creator uses `rounds:nextSpectator`. This preserves spectator priority even if the creator also joins as a phone player. Older spectator-created games are recognised from their seat-free creator, and existing phone lobbies receive their host controls without recreating the game. Other spectator viewers remain read-only.

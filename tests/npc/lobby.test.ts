@@ -44,7 +44,6 @@ describe("NPC lobby contract", () =>
                 ).rejects.toThrow("Only the lobby host");
             }
 
-            await sam.mutation(api.npc.lobby.setDifficulty, { code: "test", difficulty: "hard" });
             await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
             let board = await sam.query(api.board.get, { code: "test" });
 
@@ -65,12 +64,7 @@ describe("NPC lobby contract", () =>
             ).toBe(true);
             await expect(sam.mutation(api.npc.lobby.add, { code: "test" })).rejects.toThrow("full");
             await sam.mutation(api.games.start, { code: "test" });
-            expect((await sam.query(api.board.get, { code: "test" })).game.npcDifficulty).toBe(
-                "hard",
-            );
-            await expect(
-                sam.mutation(api.npc.lobby.setDifficulty, { code: "test", difficulty: "easy" }),
-            ).rejects.toThrow("while waiting");
+            expect((await sam.query(api.board.get, { code: "test" })).game.status).toBe("playing");
         });
     }
 
@@ -82,9 +76,6 @@ describe("NPC lobby contract", () =>
         await sam.mutation(api.npc.lobby.add, { code: "test" });
         const initial = await sam.query(api.board.get, { code: "test" });
 
-        await sam.mutation(api.npc.lobby.setDifficulty, { code: "test", difficulty: "easy" });
-        expect((await sam.query(api.board.get, { code: "test" })).players.map((seat) => ({ id: seat._id, name: seat.name })))
-            .toEqual(initial.players.map((seat) => ({ id: seat._id, name: seat.name })));
         const removed = initial.players[1];
 
         await sam.mutation(api.npc.lobby.remove, { code: "test", playerId: removed._id });

@@ -126,15 +126,14 @@ describe("Web spectator host", () =>
         const phone = await bob.query(api.board.get, { code: "npc-display" });
 
         expect(phone.game.hostId).toBe(phone.user._id);
-        await bob.mutation(api.npc.lobby.add, { code: "npc-display", required: true });
+        await bob.mutation(api.npc.lobby.add, { code: "npc-display", required: true, personality: "ada" });
         const board = (await sam.query(api.tv.board, { code: "npc-display" }))!;
         const npc = board.players.find((player) => player.kind === "npc")!;
 
         expect(board.players).toHaveLength(2);
-        expect(npc.npcDifficulty).toBe("medium");
-        await sam.mutation(api.npc.lobby.setDifficulty, { code: "npc-display", playerId: npc.id, difficulty: "hard" });
+        await sam.mutation(api.npc.lobby.setPersonality, { code: "npc-display", playerId: npc.id, personality: "jane" });
         expect((await bob.query(api.board.get, { code: "npc-display" })).players
-            .find((player) => player._id === npc.id)?.npcDifficulty).toBe("hard");
+            .find((player) => player._id === npc.id)?.npcPersonality).toBe("jane");
         await bob.mutation(api.npc.lobby.remove, { code: "npc-display", playerId: npc.id });
         await sam.mutation(api.npc.lobby.add, { code: "npc-display" });
         await sam.mutation(api.games.setLength, { code: "npc-display", periodCount: 6 });
