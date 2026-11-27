@@ -24,6 +24,7 @@ it("shows ranked players, historical net worth and stock chart selectors", async
     const board = await sam.query(api.board.get, { code: "test" });
     const [samSeat, bob] = board.players;
     const trade = { stockKey: 8, period: 0, bargainRound: 1 };
+
     board.trades = [
         { ...trade, playerId: bob._id, title: bob.name, imageRoot: bob.profileRoot, quantity: 1000 },
         { ...trade, playerId: samSeat._id, title: samSeat.name, imageRoot: samSeat.profileRoot, quantity: -2000 },
