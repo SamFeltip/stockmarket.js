@@ -7,11 +7,11 @@ import { api } from "../convex/_generated/api";
 import { AuthPage } from "./AuthPage";
 import { Home, GameList, Users, CatalogEditor } from "./Pages";
 import { CreateGame } from "./CreateGame";
-import { GamePage } from "./GamePage";
 import { friendlyError } from "./errors";
 import { Loading } from "./shared";
 
 const SpectatorPage = lazy(async () => import("./spectator/SpectatorPage"));
+const GamePage = lazy(async () => ({ default: (await import("./GamePage")).GamePage }));
 
 class Boundary extends Component<{ children: ReactNode }, { message: string }>
 {
@@ -65,7 +65,7 @@ function ProtectedRoutes()
             <Route path="/" element={<Home user={user} />} />
             <Route path="/games" element={<GameList />} />
             <Route path="/games/new" element={<CreateGame />} />
-            <Route path="/games/show/:code" element={<GamePage />} />
+            <Route path="/games/show/:code" element={<Suspense fallback={<Loading />}><GamePage /></Suspense>} />
             <Route path="/users" element={<Users />} />
             <Route path="/users/show/:id" element={<Users single />} />
             <Route path="/insights" element={<CatalogEditor />} />
