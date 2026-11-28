@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { netWorthLabel } from "./portfolio-history";
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
@@ -14,11 +14,9 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
 {
     const players = [...board.players].sort((a, b) => b.netWorth - a.netWorth);
     const [selection, setSelection] = useState<ResultsSelection>(players[0] ? { playerId: players[0]._id } : null);
-    const chart = useRef<HTMLElement>(null);
     const selectedId = selection && "playerId" in selection ? selection.playerId : null;
     const stockKey = selection && "stockKey" in selection ? selection.stockKey : null;
     const stock = board.stocks.find((item) => item.key === stockKey);
-    const chartTitle = stock?.name ?? "Net worth over time";
 
     function selectPlayer(id: string)
     {
@@ -53,15 +51,16 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
                     ))}
                 </ol>
                 <section
-                    ref={chart}
                     id="results-main-chart"
                     className="results-main-chart bg-white text-black rounded"
                     aria-label="Game history"
                 >
-                    <h2 aria-live="polite" title={chartTitle}>
-                        {stock && <img src={stock.imagePath} alt="" />}
-                        <span>{chartTitle}</span>
-                    </h2>
+                    {stock && (
+                        <h2 aria-live="polite" title={stock.name}>
+                            <img src={stock.imagePath} alt="" />
+                            <span>{stock.name}</span>
+                        </h2>
+                    )}
                     {stock
                         ? (
                             <Suspense fallback={<p role="status">Loading price chart…</p>}>
@@ -86,15 +85,7 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
             <StockHistoryStrip
                 board={board}
                 stockKey={stockKey}
-                onSelect={(key) =>
-                {
-                    setSelection({ stockKey: key });
-
-                    if (!stock && chart.current && chart.current.getBoundingClientRect().top < 0)
-                    {
-                        chart.current.scrollIntoView({ block: "start" });
-                    }
-                }}
+                onSelect={(key) => setSelection({ stockKey: key })}
             />
             <footer className="results-footer">{onBack ? <button className="btn btn-primary" onClick={onBack}>Go Back</button> : <Link className="btn btn-primary" to="/">Go Back</Link>}</footer>
         </div>

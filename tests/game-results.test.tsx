@@ -33,7 +33,7 @@ it("shows ranked players, historical net worth and stock chart selectors", async
 
     expect(html).toContain("bob wins!");
     expect(html).toContain("Net worth £105,000");
-    expect(html).toContain("Net worth over time");
+    expect(html).not.toContain("Net worth over time");
     expect(html).toContain("Player net worth by round");
     expect(html).toContain("sam");
     expect(html).toContain(`Show ${board.stocks.find((stock) => stock.key === 8)?.name} price history`);

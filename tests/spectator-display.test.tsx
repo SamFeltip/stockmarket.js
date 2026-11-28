@@ -193,7 +193,7 @@ describe("TV spectator display parity", () =>
         const { board } = await fixture();
         const finished = { ...board, game: { ...board.game, status: "finished" as const } };
         const html = render(finished);
-        for (const text of ["tv-results", "Game finished", "wins!", "Final rankings", "Net worth over time", "Player net worth by round",
+        for (const text of ["tv-results", "Game finished", "wins!", "Final rankings", "Player net worth by round",
             "Final stock price histories", "Starting value", "Max value", "Min value"])
         {
             expect(html).toContain(text);

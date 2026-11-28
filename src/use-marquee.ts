@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
 
-export function useMarquee(reference: RefObject<HTMLDivElement | null>)
+export function useMarquee(reference: RefObject<HTMLDivElement | null>, interactive: boolean)
 {
     useEffect(() =>
     {
@@ -13,6 +13,7 @@ export function useMarquee(reference: RefObject<HTMLDivElement | null>)
         }
 
         const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+        const pauseOnAnyFocus = !interactive || !CSS.supports("selector(:focus-visible)");
         let width = 0;
         let position = 0;
         let written = 0;
@@ -21,6 +22,7 @@ export function useMarquee(reference: RefObject<HTMLDivElement | null>)
         let hovered = false;
         let focused = false;
         let dragX: number | null = null;
+        let dragging = false;
         let frame = 0;
 
         function write()
@@ -72,7 +74,6 @@ export function useMarquee(reference: RefObject<HTMLDivElement | null>)
             if (event.pointerType === "mouse" && event.button === 0)
             {
                 dragX = event.clientX;
-                element!.setPointerCapture(event.pointerId);
             }
         }
 
@@ -81,6 +82,18 @@ export function useMarquee(reference: RefObject<HTMLDivElement | null>)
             if (dragX === null)
             {
                 return;
+            }
+
+            if (!dragging)
+            {
+                // Keep a stationary press on its original target so buttons can be clicked.
+                if (Math.abs(dragX - event.clientX) < 5)
+                {
+                    return;
+                }
+
+                dragging = true;
+                element!.setPointerCapture(event.pointerId);
             }
 
             position = element!.scrollLeft + dragX - event.clientX;
@@ -92,6 +105,7 @@ export function useMarquee(reference: RefObject<HTMLDivElement | null>)
         function pointerEnd()
         {
             dragX = null;
+            dragging = false;
             interact();
         }
 
@@ -103,16 +117,23 @@ export function useMarquee(reference: RefObject<HTMLDivElement | null>)
         function leave()
         {
             hovered = false;
+
+            if (!dragging)
+            {
+                dragX = null;
+            }
         }
 
-        function focus()
+        function focus(event: FocusEvent)
         {
-            focused = true;
+            focused = pauseOnAnyFocus || (event.target instanceof Element && event.target.matches(":focus-visible"));
         }
 
         function blur(event: FocusEvent)
         {
-            focused = event.relatedTarget instanceof Node && element!.contains(event.relatedTarget);
+            focused = event.relatedTarget instanceof Element
+              && element!.contains(event.relatedTarget)
+              && (pauseOnAnyFocus || event.relatedTarget.matches(":focus-visible"));
         }
 
         function tick(time: number)
@@ -163,5 +184,5 @@ export function useMarquee(reference: RefObject<HTMLDivElement | null>)
             element.removeEventListener("wheel", interact);
             element.removeEventListener("keydown", interact);
         };
-    }, [reference]);
+    }, [reference, interactive]);
 }

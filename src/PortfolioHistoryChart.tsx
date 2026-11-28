@@ -23,6 +23,7 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
     const history = useMemo(() => portfolioHistory(board), [board]);
     const { rows, boundaries, lastRound, complete } = history;
     const [{ width, height }, setChartSize] = useState({ width: 0, height: 0 });
+    const yPadding = Math.min(24, height / 10);
     const [activity, setTooltip] = useState<PortfolioActivity | null>(null);
     const tooltip = activity?.player._id === selectedId ? activity : null;
     const selected = players.find((player) => player._id === selectedId);
@@ -79,7 +80,7 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                         <YAxis
                             width={48}
                             domain={["auto", "auto"]}
-                            padding={{ top: 24, bottom: 24 }}
+                            padding={{ top: yPadding, bottom: yPadding }}
                             tickFormatter={(value: number) => axisMoney.format(value)}
                             tickLine={false}
                             axisLine={false}
