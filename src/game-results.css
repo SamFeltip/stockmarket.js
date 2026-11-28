@@ -90,6 +90,22 @@ main:has(> .game-results) { justify-content: flex-start !important; overflow: vi
 }
 .results-footer { grid-area: footer; justify-content: center; }
 
+@media not all and (min-width: 700px) {
+    body:has(main > .game-results) { width: 100% !important; }
+    main:has(> .game-results) { overflow-x: clip !important; }
+    .game-results { grid-template-columns: minmax(0, 1fr); }
+    .results-heading h1 { overflow-wrap: anywhere; }
+    .results-main { grid-template-columns: minmax(0, 1fr); }
+    .results-leaderboard > li { display: grid; max-width: min(7.5rem, 100%); }
+    .result-player-button {
+        grid-template-columns: 1fr auto 1fr;
+        align-content: start;
+        text-align: center;
+    }
+    .result-rank { justify-self: end; }
+    .result-player-button > span:last-child { grid-column: 1 / -1; overflow-wrap: anywhere; }
+}
+
 @media (min-width: 700px) {
     .results-main { grid-template-columns: fit-content(25%) minmax(0, 1fr); }
     .results-leaderboard { flex-direction: column; align-items: flex-start; overflow: auto; }

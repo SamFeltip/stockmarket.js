@@ -5,17 +5,21 @@ import { PortfolioAnnotations } from "./PortfolioAnnotations";
 import { PortfolioRoundTable } from "./PortfolioRoundTable";
 import { PeriodBands } from "./PeriodBands";
 import { portfolioHistory, portfolioLineColour, seriesKey } from "./portfolio-history";
+import { useMediaQuery } from "./use-wide-round-overview";
 import type { Board, Player } from "./display-types";
 
 const axisMoney = new Intl.NumberFormat("en-GB", {
     style: "currency", currency: "GBP", notation: "compact", maximumFractionDigits: 1,
 });
-const margin = { top: 22, right: 100, bottom: 4, left: 0 };
+const wideMargin = { top: 22, right: 100, bottom: 4, left: 0 };
+const narrowMargin = { ...wideMargin, right: 32 };
 
 export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlayer }: {
     board: Board; players: Player[]; selectedId: string | null; onSelectPlayer: (id: string) => void;
 })
 {
+    const showPlayerNames = useMediaQuery("(min-width: 700px)");
+    const margin = showPlayerNames ? wideMargin : narrowMargin;
     const history = useMemo(() => portfolioHistory(board), [board]);
     const { rows, boundaries, lastRound, complete } = history;
     const [{ width, height }, setChartSize] = useState({ width: 0, height: 0 });
@@ -141,6 +145,7 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                             players={players}
                             selectedId={selectedId}
                             markers={markers}
+                            showPlayerNames={showPlayerNames}
                             onTooltip={setTooltip}
                             onSelectPlayer={onSelectPlayer}
                         />

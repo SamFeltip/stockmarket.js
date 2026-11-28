@@ -6,8 +6,9 @@ import type { Player } from "./display-types";
 
 const markerColours = { buy: "#198754", sell: "#c5283d", card: "#886111" };
 
-export function PortfolioAnnotations({ players, selectedId, markers, onTooltip, onSelectPlayer }: {
+export function PortfolioAnnotations({ players, selectedId, markers, showPlayerNames, onTooltip, onSelectPlayer }: {
     players: Player[]; selectedId: string | null; markers: PortfolioMarker[];
+    showPlayerNames: boolean;
     onTooltip: (tooltip: PortfolioActivity | null) => void; onSelectPlayer: (id: string) => void;
 })
 {
@@ -120,7 +121,7 @@ export function PortfolioAnnotations({ players, selectedId, markers, onTooltip, 
                             className="portfolio-player-label-hit"
                             x={end + 8}
                             y={labelY - spacing / 2}
-                            width={90}
+                            width={showPlayerNames ? 90 : 20}
                             height={spacing}
                             rx={2}
                             fill="transparent"
@@ -136,16 +137,18 @@ export function PortfolioAnnotations({ players, selectedId, markers, onTooltip, 
                             clipPath={`url(#${avatarClip})`}
                             preserveAspectRatio="xMidYMid slice"
                         />
-                        <text
-                            x={end + 29}
-                            y={labelY}
-                            dominantBaseline="central"
-                            fontSize={11}
-                            fontWeight={player._id === selectedId ? 700 : 500}
-                        >
-                            <title>{player.name}</title>
-                            {player.name.length > 11 ? `${player.name.slice(0, 10)}…` : player.name}
-                        </text>
+                        {showPlayerNames ? (
+                            <text
+                                x={end + 29}
+                                y={labelY}
+                                dominantBaseline="central"
+                                fontSize={11}
+                                fontWeight={player._id === selectedId ? 700 : 500}
+                            >
+                                <title>{player.name}</title>
+                                {player.name.length > 11 ? `${player.name.slice(0, 10)}…` : player.name}
+                            </text>
+                        ) : null}
                     </g>
                 );
             })}
