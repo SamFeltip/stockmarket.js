@@ -1,5 +1,5 @@
 import { HomeStart } from "./HomeStart";
-import { readRecentGames } from "./recent-games";
+import { readRecentGames, recentGamePath } from "./recent-games";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../convex/_generated/api";
@@ -9,13 +9,13 @@ import type { Board } from "./types";
 export function Home({ user }: { user: Board["user"] })
 {
     const navigate = useNavigate();
-    const recentGames = readRecentGames(user._id);
+    const recentGames = readRecentGames(user._id).slice(0, 3);
 
     return (
         <main className="home-page d-flex flex-column">
             <div className="home-profile">
-                <Link to="/logout" className="d-flex flex-row align-items-center gap-2 text-decoration-none">
-                    <img height={64} width={64} className="rounded-circle" src={user.profileRoot} alt={user.name} />
+                <Link to="/player" aria-label={`Player profile for ${user.name}`} className="d-flex flex-row align-items-center gap-2 text-decoration-none">
+                    <img height={64} width={64} className="rounded-circle" src={user.profileRoot} alt="" />
                     <span className="text-white text-capitalize">{user.name}</span>
                 </Link>
             </div>
@@ -58,13 +58,13 @@ export function Home({ user }: { user: Board["user"] })
                         <section className="home-recent text-center" aria-labelledby="recent-games-heading">
                             <h3 id="recent-games-heading">Recent games</h3>
                             <div className="d-flex flex-wrap justify-content-center gap-2">
-                                {recentGames.map(({ code, view }) => (
+                                {recentGames.map((game) => (
                                     <Link
-                                        key={code}
+                                        key={game.code}
                                         className="btn btn-outline-light text-break mw-100"
-                                        to={`${view === "spectate" ? "/spectate" : "/games/show"}/${code}`}
+                                        to={recentGamePath(game)}
                                     >
-                                        {code.toUpperCase()}
+                                        {game.code.toUpperCase()}
                                     </Link>
                                 ))}
                             </div>

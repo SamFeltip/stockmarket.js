@@ -6,6 +6,7 @@ import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "../convex/_generated/api";
 import { AuthPage } from "./AuthPage";
 import { Home, GameList, Users, CatalogEditor } from "./Pages";
+import { PlayerProfile } from "./PlayerProfile";
 import { CreateGame } from "./CreateGame";
 import { friendlyError } from "./errors";
 import { Loading } from "./shared";
@@ -63,6 +64,7 @@ function ProtectedRoutes()
     return (
         <Routes>
             <Route path="/" element={<Home user={user} />} />
+            <Route path="/player" element={<PlayerProfile user={user} />} />
             <Route path="/games" element={<GameList />} />
             <Route path="/games/new" element={<CreateGame />} />
             <Route path="/games/show/:code" element={<Suspense fallback={<Loading />}><GamePage /></Suspense>} />

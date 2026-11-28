@@ -1,8 +1,12 @@
 import { useEffect } from "react";
 import type { Id } from "../convex/_generated/dataModel";
 
-interface RecentGame { code: string; view: "play" | "spectate" }
-const limit = 12;
+export interface RecentGame { code: string; view: "play" | "spectate" }
+
+export function recentGamePath({ code, view }: RecentGame)
+{
+    return `${view === "spectate" ? "/spectate" : "/games/show"}/${code}`;
+}
 
 function storageKey(userId: Id<"users">)
 {
@@ -22,7 +26,7 @@ export function readRecentGames(userId: Id<"users">): RecentGame[]
     {
         const stored: unknown = JSON.parse(globalThis.localStorage.getItem(storageKey(userId)) ?? "[]");
 
-        return Array.isArray(stored) ? stored.filter((item) => isRecentGame(item)).slice(0, limit) : [];
+        return Array.isArray(stored) ? stored.filter((item) => isRecentGame(item)) : [];
     }
     catch
     {
@@ -36,7 +40,7 @@ export function rememberRecentGame(userId: Id<"users">, game: RecentGame)
 
     try
     {
-        globalThis.localStorage.setItem(storageKey(userId), JSON.stringify([game, ...recent].slice(0, limit)));
+        globalThis.localStorage.setItem(storageKey(userId), JSON.stringify([game, ...recent]));
     }
     catch
     {

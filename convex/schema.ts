@@ -37,6 +37,9 @@ export default defineSchema({
         name: v.string(), email: v.optional(v.string()), profileRoot: v.string(),
         emailVerificationTime: v.optional(v.number()), isAnonymous: v.optional(v.boolean()),
     }).index("email", ["email"]),
+    playerAchievements: defineTable({
+        userId: v.id("users"), gameId: v.id("games"), achievement: v.string(), seen: v.boolean(),
+    }).index("by_user", ["userId"]).index("by_user_game_seen", ["userId", "gameId", "seen"]),
     stocks: defineTable(stockFields).index("by_key", ["key"]),
     insights: defineTable(insightFields).index("by_key", ["key"]),
     games: defineTable({
@@ -101,7 +104,7 @@ export default defineSchema({
         }), v.object({ kind: v.literal("debenture"), insightId: v.id("playerInsights"), stockKey: v.number() })),
         unitPrice: v.optional(v.number()),
         rightsIssueId: v.optional(v.id("playerInsights")),
-    }).index("by_game_period_turn", ["gameId", "period", "turn"]),
+    }).index("by_game_period_turn", ["gameId", "period", "turn"]).index("by_actor", ["actorPlayerId"]),
     periodSummaries: defineTable({ gameId: v.id("games"), period: v.number(), opening: pricesValidator, settled: pricesValidator,
         netWorth: v.optional(v.array(v.object({ playerId: v.id("players"), value: v.number(),
             before: v.optional(v.number()), cashChange: v.optional(v.number()),
@@ -138,5 +141,5 @@ export default defineSchema({
         bargainRound: v.optional(v.number()), chartPeriod: v.optional(v.number()),
     }).index("by_game", ["gameId"])
         .index("by_game_period", ["gameId", "period"])
-        .index("by_game_chart_period", ["gameId", "chartPeriod"]),
+        .index("by_game_chart_period", ["gameId", "chartPeriod"]).index("by_player", ["playerId"]),
 });

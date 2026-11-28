@@ -1,4 +1,5 @@
 import * as engine from "../../stockmarket-shared/src/engine/rightsIssue";
+import { awardGameAchievements } from "./profile";
 import { runEngine, type Arguments } from "./engine";
 import { v } from "convex/values";
 import { internalMutation, mutation } from "./_generated/server";
@@ -18,10 +19,16 @@ export const activate = mutation({
     },
 });
 
-export function activateRightsIssue(context: MutationContext,
+export async function activateRightsIssue(context: MutationContext,
     ...arguments_: Arguments<typeof engine.activateRightsIssue>)
 {
-    return runEngine(context, (runtime) => engine.activateRightsIssue(runtime, ...arguments_));
+    const result = await runEngine(context, (runtime) => engine.activateRightsIssue(runtime, ...arguments_));
+    if (arguments_[1].userId)
+    {
+        await awardGameAchievements(context, arguments_[0]._id, arguments_[1]._id);
+    }
+
+    return result;
 }
 
 const decisionArguments = { code: v.string(), insightId: v.id("playerInsights"), expectedIndex: v.number() };
@@ -72,10 +79,18 @@ export const skip = mutation({
     },
 });
 
-export function purchase(context: MutationContext,
+export async function purchase(context: MutationContext,
     ...arguments_: Arguments<typeof engine.purchase>)
 {
-    return runEngine(context, (runtime) => engine.purchase(runtime, ...arguments_));
+    const [game, quantity] = arguments_;
+    const result = await runEngine(context, (runtime) => engine.purchase(runtime, ...arguments_));
+    const playerId = game.rightsIssue?.offers[game.rightsIssue.index]?.playerId;
+    if (quantity > 0 && playerId)
+    {
+        await awardGameAchievements(context, game._id, playerId);
+    }
+
+    return result;
 }
 
 export const finish = internalMutation({

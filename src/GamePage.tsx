@@ -10,6 +10,7 @@ import { Alert, Loading, useAction } from "./shared";
 import { JoinError } from "./JoinError";
 import { useBoardSubscriptions } from "./use-board-subscriptions";
 import { useRememberRecentGame } from "./recent-games";
+import { AchievementNotifications } from "./Achievements";
 import { Playing } from "./Playing";
 import { PlayAnimation } from "./PlayAnimation";
 import { RoundEnd } from "./RoundEnd";
@@ -121,6 +122,7 @@ function ConnectedGame({ code }: { code: string })
             {board.game.status === "playing" ? <Playing key={board.game.currentPeriod} board={board} />
                 : <RoundEnd key={`${board.game.currentPeriod}-${board.game.status}`} board={board} />}
             {!board.game.rightsIssue && <PlayAnimation key={`actions-${board.game.code}`} board={board} />}
+            <AchievementNotifications gameId={board.game._id} />
         </main>
     );
 }

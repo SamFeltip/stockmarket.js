@@ -1,0 +1,167 @@
+.player-profile {
+    width: min(100%, 92rem);
+    min-width: 0;
+    margin-inline: auto;
+    padding: 1.25rem clamp(0.75rem, 3vw, 2.5rem) 2rem;
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+}
+
+.profile-nav, .profile-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+}
+
+.profile-nav .btn { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1rem; }
+
+.profile-header.card {
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(0.8rem, 3vw, 1.5rem);
+    padding: clamp(1rem, 3vw, 2rem);
+}
+
+.profile-header img {
+    width: clamp(3.5rem, 9vw, 6.5rem);
+    aspect-ratio: 1;
+    object-fit: cover;
+    flex: none;
+}
+
+.profile-header h1 {
+    font-family: "Big Caslon", Georgia, serif;
+    font-size: clamp(2rem, 5vw, 4rem);
+    overflow-wrap: anywhere;
+}
+
+.profile-header h1, .profile-section h2, .profile-section h3, .profile-section h4 { margin: 0; }
+.profile-section.card { min-width: 0; padding: clamp(1rem, 2.5vw, 1.6rem); gap: 1rem; color: white; }
+.profile-section h2 { font-size: clamp(1.3rem, 3vw, 1.9rem); }
+.profile-section h3 { font-size: 1.15rem; }
+.profile-section-heading p, .profile-empty { color: #c6d7c3; font-size: 0.9rem; }
+
+.profile-game-list {
+    display: flex;
+    gap: 0.65rem;
+    overflow-x: auto;
+    margin: 0;
+    padding: 0.2rem 0.2rem 0.65rem;
+    scrollbar-color: #a5bd98 var(--bs-container-bg, #204712);
+}
+
+.profile-game-list li { flex: 0 0 auto; max-width: min(80%, 20rem); }
+
+.profile-game-list .btn {
+    min-width: min(8.5rem, 100%);
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.65rem 0.95rem;
+    text-align: start;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.profile-game-list span { font-size: 0.8rem; }
+.profile-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; }
+.profile-mode { border-radius: var(--bs-border-radius, 0.375rem); padding: 0.95rem; min-width: 0; }
+.profile-mode h3 { display: flex; align-items: center; gap: 0.6rem; color: var(--bs-primary, #fff284); }
+.profile-mode .pack-icon-classic { filter: brightness(0) invert(1); }
+.profile-mode dl { margin: 0.75rem 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+.profile-mode dt, .profile-favourites h4 { font-size: 0.8rem; font-weight: 500; color: #c6d7c3; }
+.profile-mode dd { font-size: 1.1rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.profile-mode-average { grid-column: 1 / -1; padding-bottom: 0.65rem; border-bottom: 1px solid #57714e; }
+.profile-mode-average dd { font-size: clamp(1.45rem, 3vw, 2.1rem); }
+.profile-favourites { border-top: 1px solid #57714e; padding-top: 0.6rem; }
+.profile-favourites p { font-size: 0.9rem; overflow-wrap: anywhere; margin-top: 0.3rem; }
+
+.achievement-tier { display: grid; gap: 0.65rem; }
+.achievement-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; margin: 0; }
+
+.achievement-tile {
+    display: grid;
+    align-content: start;
+    gap: 0.65rem;
+    padding: 0.7rem;
+    border: 1px solid #a5bd98;
+    border-radius: var(--bs-border-radius, 0.375rem);
+    color: white;
+    overflow-wrap: anywhere;
+}
+
+.achievement-tile-earned { background: var(--bs-body-bg, #0f2c12); border-color: var(--bs-primary, #fff284); }
+.achievement-icon { width: 2rem; height: 2rem; flex: none; }
+.achievement-tile .achievement-icon { color: #c6d7c3; }
+.achievement-tile-earned .achievement-icon, .achievement-tile-earned strong { color: var(--bs-primary, #fff284); }
+.achievement-tile strong { display: block; font-size: 0.95rem; line-height: 1.2; }
+.achievement-tile p { color: #e0ebdd; font-size: 0.8rem; line-height: 1.35; margin-top: 0.3rem; letter-spacing: normal; }
+
+@media (min-width: 640px) {
+    .achievement-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .achievement-tile { padding: 0.85rem; }
+}
+
+.achievement-notifications {
+    position: fixed;
+    inset: max(1rem, env(safe-area-inset-top)) 1rem auto auto;
+    width: min(28rem, calc(100% - 2rem));
+    /* The full-screen trade animation sits at 1090. */
+    z-index: 1095;
+    pointer-events: none;
+}
+
+.achievement-notification {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.65rem;
+    background: var(--bs-body-bg, #0f2c12);
+    border: 2px solid var(--bs-primary, #fff284);
+    border-radius: var(--bs-border-radius, 0.375rem);
+    box-shadow: 0 0.35rem 1.1rem rgb(0 0 0 / 45%);
+    color: white;
+    padding: 0.8rem;
+    pointer-events: auto;
+    animation: achievement-slide-in 0.28s ease-out both;
+}
+
+.achievement-notification-details {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    background: none;
+    border: 0;
+    color: inherit;
+    padding: 0;
+    text-align: start;
+}
+
+.achievement-notification-details .achievement-icon { width: 2.5rem; height: 2.5rem; color: var(--bs-primary, #fff284); }
+.achievement-notification-text { display: grid; gap: 0.22rem; }
+.achievement-notification-text span { font-size: 0.85rem; letter-spacing: normal; }
+.achievement-notification-text span:first-child { color: var(--bs-primary, #fff284); }
+.achievement-notification-text strong { font-size: 1rem; }
+.achievement-notification .btn-close { box-sizing: content-box; padding: 0.45rem; opacity: 0.85; }
+#achievement-details { z-index: 1101; }
+body:has(#achievement-details.show) .modal-backdrop { z-index: 1100; }
+.achievement-modal-body { display: flex; gap: 1rem; align-items: center; }
+.achievement-modal-body .achievement-icon { width: 3rem; height: 3rem; }
+.achievement-modal-body p { font-size: 1rem; }
+
+@keyframes achievement-slide-in {
+    from { opacity: 0; transform: translateX(calc(100% + 1rem)); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes achievement-drop-in {
+    from { opacity: 0; transform: translateY(calc(-100% - 1rem)); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 767.98px), (pointer: coarse) and (hover: none) {
+    .achievement-notifications { inset-inline: 0.75rem; width: auto; }
+    .achievement-notification { animation-name: achievement-drop-in; }
+}
