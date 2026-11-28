@@ -1,4 +1,7 @@
-html:has(.player-profile) { scrollbar-gutter: stable; }
+html:has(.player-profile) {
+    scrollbar-gutter: stable;
+    overscroll-behavior-x: none;
+}
 
 body:has(.player-profile) {
     display: block !important;
@@ -11,6 +14,7 @@ body:has(.player-profile) {
 .player-profile {
     width: min(100%, 92rem);
     min-width: 0;
+    overflow-x: clip;
     margin-inline: auto;
     padding: 1.25rem clamp(0.75rem, 3vw, 2.5rem) 2rem;
     display: grid;
