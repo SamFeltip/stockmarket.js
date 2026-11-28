@@ -1,6 +1,8 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { achievements, type AchievementFacts } from "../shared/achievements";
+import { spectatorAchievementId } from "../shared/achievement-milestones";
+import { addOpponentMilestones, marketMilestones } from "./game/achievementHistory";
 import { rulesForPack } from "../shared/packs";
 import { displayGameStocks } from "../../stockmarket-shared/src/engine/packRules";
 import { publicSeats } from "../../stockmarket-shared/src/engine/legalActions";
@@ -9,12 +11,15 @@ import type { Doc as Document_, Id } from "./_generated/dataModel";
 import { currentUser, fail, netWorth } from "./library";
 import { readEngine } from "./engine";
 
-async function gamePerformance(context: QueryContext, game: Document_<"games">, seat: Document_<"players">)
+async function gamePerformance(context: QueryContext, game: Document_<"games">, seat: Document_<"players">,
+    cachedSeats?: Document_<"players">[])
 {
-    const [actions, feed, periods] = await Promise.all([
+    const finished = game.status === "finished";
+    const [actions, feed, periods, finalSeats] = await Promise.all([
         context.db.query("gameActions").withIndex("by_actor", (q) => q.eq("actorPlayerId", seat._id)).collect(),
         context.db.query("feed").withIndex("by_player", (q) => q.eq("playerId", seat._id)).collect(),
         context.db.query("periodSummaries").withIndex("by_game_period", (q) => q.eq("gameId", game._id)).collect(),
+        finished ? cachedSeats ?? context.db.query("players").withIndex("by_game", (q) => q.eq("gameId", game._id)).collect() : [],
     ]);
     const purchases = new Map<number, number>();
     let buys = 0;
@@ -60,16 +65,13 @@ async function gamePerformance(context: QueryContext, game: Document_<"games">, 
         ? [event.stockKey] : [])).size;
     const director = feed.some((event) => event.roleAfter === "director");
     const openingCash = rulesForPack(game.pack).openingCash;
-    const finished = game.status === "finished";
     const finalSummary = finished ? periods.find(({ period }) => period === game.currentPeriod) : undefined;
     const finalWorth = finished ? finalSummary?.netWorth?.find(({ playerId }) => playerId === seat._id)?.value
       ?? netWorth(seat, game) : null;
     let rank = finished ? seat.periodStartRanking ?? null : null;
     if (finished && (!finalSummary || rank === null))
     {
-        const seats = await context.db.query("players").withIndex("by_game", (q) => q.eq("gameId", game._id)).collect();
-
-        rank = publicSeats(seats.toSorted((a, b) => (a.seatOrder ?? 0) - (b.seatOrder ?? 0)), game)
+        rank = publicSeats(finalSeats.toSorted((a, b) => (a.seatOrder ?? 0) - (b.seatOrder ?? 0)), game)
             .find(({ id }) => id === seat._id)?.ranking ?? null;
     }
 
@@ -89,9 +91,15 @@ async function gamePerformance(context: QueryContext, game: Document_<"games">, 
         }
     }
 
+    const milestones = marketMilestones(game, seat._id, actions, periods, feed, finalWorth);
+    if (finalWorth !== null)
+    {
+        addOpponentMilestones(milestones, finalSeats, game, seat._id, finalWorth, finalSummary?.netWorth ?? []);
+    }
+
     const facts: AchievementFacts = { buys, sells, bought, largestBuy, stocks: [...purchases.entries()]
         .map(([key, count]) => ({ key, purchases: count })), cashCard, rightsBought, rightsOpened, debenture,
-    director, chaired, bestPeriodReturn, rank, wasLast,
+    director, chaired, bestPeriodReturn, rank, wasLast, milestones,
     finalReturn: finalWorth === null ? null : finalWorth / openingCash };
 
     return { earned: achievements.filter(({ earned }) => earned(facts)).map(({ id }) => id),
@@ -106,8 +114,9 @@ export async function awardGameAchievements(context: MutationContext, gameId: Id
         return;
     }
 
-    const seats = playerId ? [await context.db.get(playerId)]
+    const allSeats = playerId ? undefined
         : await context.db.query("players").withIndex("by_game", (q) => q.eq("gameId", gameId)).collect();
+    const seats = playerId ? [await context.db.get(playerId)] : allSeats ?? [];
     for (const seat of seats)
     {
         const userId = seat?.userId;
@@ -123,7 +132,7 @@ export async function awardGameAchievements(context: MutationContext, gameId: Id
             continue;
         }
 
-        const { earned } = await gamePerformance(context, game, seat);
+        const { earned } = await gamePerformance(context, game, seat, allSeats);
         const known = new Set(recorded.map(({ achievement }) => achievement));
         for (const achievement of earned)
         {
@@ -194,6 +203,28 @@ export const recentStatuses = query({
 
         return games.flatMap((game) => game
             ? [{ code: game.code, status: game.status, createdAt: game._creationTime }] : []);
+    },
+});
+
+export const recordSpectating = mutation({
+    args: { gameId: v.id("games") },
+    handler: async (context, { gameId }) =>
+    {
+        const user = await currentUser(context);
+        const game = await context.db.get(gameId);
+        if (!game || game.status === "waiting")
+        {
+            return;
+        }
+
+        const prior = await context.db.query("playerAchievements")
+            .withIndex("by_user", (q) => q.eq("userId", user._id)).collect();
+        if (!prior.some(({ achievement }) => achievement === spectatorAchievementId))
+        {
+            await context.db.insert("playerAchievements", {
+                userId: user._id, gameId, achievement: spectatorAchievementId, seen: false,
+            });
+        }
     },
 });
 

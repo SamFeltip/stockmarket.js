@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
@@ -62,16 +62,171 @@ export function AchievementCollection({ earned }: { earned: ReadonlySet<string> 
 }
 
 const achievementDialog = "achievement-details";
+const mobileAlert = "(max-width: 767.98px)";
+const swipeThreshold = 56;
+const exitDuration = 220;
+
+function AchievementToast({ reward, awardId, onOpen }: {
+    reward: Achievement; awardId: Id<"playerAchievements">; onOpen: () => void;
+})
+{
+    const markSeen = useMutation(api.profile.markSeen);
+    const [paused, setPaused] = useState(false);
+    const [leaving, setLeaving] = useState(false);
+    const [offset, setOffset] = useState<[number, number]>([0, 0]);
+    const touch = useRef<{ id: number; x: number; y: number; mobile: boolean } | null>(null);
+    const moved = useRef(false);
+
+    useEffect(() =>
+    {
+        if (paused && !leaving)
+        {
+            return;
+        }
+
+        const timeout = globalThis.setTimeout(() =>
+        {
+            if (leaving)
+            {
+                void markSeen({ awardId }).catch(() =>
+                {
+                    setOffset([0, 0]);
+                    setLeaving(false);
+                });
+            }
+            else
+            {
+                setLeaving(true);
+            }
+        }, leaving ? exitDuration : 10_000);
+
+        return () => globalThis.clearTimeout(timeout);
+    }, [awardId, leaving, markSeen, paused]);
+
+    function beginSwipe(event: ReactPointerEvent<HTMLDivElement>)
+    {
+        if (event.pointerType === "touch" && event.isPrimary && !leaving)
+        {
+            touch.current = { id: event.pointerId, x: event.clientX, y: event.clientY,
+                mobile: globalThis.matchMedia(mobileAlert).matches };
+            setPaused(true);
+        }
+
+        moved.current = false;
+    }
+
+    function swipeDistance(event: ReactPointerEvent<HTMLDivElement>)
+    {
+        const start = touch.current;
+        if (start?.id !== event.pointerId)
+        {
+            return;
+        }
+
+        const x = event.clientX - start.x;
+        const y = start.y - event.clientY;
+        const distance = start.mobile ? y : x;
+        const crossAxis = start.mobile ? x : y;
+
+        return { distance: distance > Math.abs(crossAxis) ? distance : 0, x, y, mobile: start.mobile };
+    }
+
+    function moveSwipe(event: ReactPointerEvent<HTMLDivElement>)
+    {
+        const drag = swipeDistance(event);
+        if (!drag)
+        {
+            return;
+        }
+
+        if (Math.hypot(drag.x, drag.y) > 10 && !moved.current)
+        {
+            moved.current = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+        }
+
+        setOffset(drag.mobile ? [0, -drag.distance] : [drag.distance, 0]);
+    }
+
+    function endSwipe(event: ReactPointerEvent<HTMLDivElement>)
+    {
+        const drag = swipeDistance(event);
+        if (!drag)
+        {
+            return;
+        }
+
+        touch.current = null;
+        setPaused(false);
+
+        if (event.type !== "pointercancel" && drag.distance >= swipeThreshold)
+        {
+            moved.current = true;
+            setLeaving(true);
+        }
+        else
+        {
+            setOffset([0, 0]);
+        }
+    }
+
+    return (
+        <div
+            className={`achievement-notification${leaving ? " achievement-notification-leaving" : ""}`}
+            style={{ translate: `${offset[0]}px ${offset[1]}px` }}
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
+            onPointerDown={beginSwipe}
+            onPointerMove={moveSwipe}
+            onPointerUp={endSwipe}
+            onPointerCancel={endSwipe}
+            onClickCapture={(event) =>
+            {
+                if (leaving || (moved.current && event.detail > 0))
+                {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            }}
+        >
+            <button
+                type="button"
+                className="achievement-notification-details"
+                data-bs-toggle="modal"
+                data-bs-target={`#${achievementDialog}`}
+                disabled={leaving}
+                onClick={() =>
+                {
+                    onOpen();
+                    void markSeen({ awardId }).catch(() => undefined);
+                }}
+            >
+                <AchievementIcon reward={reward} />
+                <span className="achievement-notification-text">
+                    <span>Achievement earned</span>
+                    <strong>{reward.name}</strong>
+                    <span>{reward.description}</span>
+                </span>
+            </button>
+            <button
+                type="button"
+                className="btn-close btn-close-white"
+                aria-label="Dismiss achievement"
+                disabled={leaving}
+                onClick={() => setLeaving(true)}
+            />
+        </div>
+    );
+}
 
 export function AchievementNotifications({ gameId }: { gameId: Id<"games"> })
 {
     const notifications = useQuery(api.profile.notifications, { gameId });
-    const markSeen = useMutation(api.profile.markSeen);
     const [selected, setSelected] = useState<Achievement>();
-    const [paused, setPaused] = useState(false);
     const award = selected ? undefined : notifications?.[0];
     const reward = award && achievements.find(({ id }) => id === award.achievement);
-    const awardId = reward ? award?.id : undefined;
 
     useEffect(() =>
     {
@@ -88,64 +243,17 @@ export function AchievementNotifications({ gameId }: { gameId: Id<"games"> })
         return () => document.removeEventListener("hidden.bs.modal", closeDetails);
     }, []);
 
-    useEffect(() =>
-    {
-        if (!awardId || paused)
-        {
-            return;
-        }
-
-        const timeout = globalThis.setTimeout(() =>
-        {
-            void markSeen({ awardId }).catch(() => undefined);
-        }, 10_000);
-
-        return () => globalThis.clearTimeout(timeout);
-    }, [awardId, markSeen, paused]);
-
     return (
         <>
             {createPortal(
                 <div className="achievement-notifications" aria-live="polite">
                     {reward && award && (
-                        <div
-                            className="achievement-notification"
+                        <AchievementToast
+                            reward={reward}
+                            awardId={award.id}
+                            onOpen={() => setSelected(reward)}
                             key={award.id}
-                            onMouseEnter={() => setPaused(true)}
-                            onMouseLeave={() => setPaused(false)}
-                            onFocus={() => setPaused(true)}
-                            onBlur={() => setPaused(false)}
-                        >
-                            <button
-                                type="button"
-                                className="achievement-notification-details"
-                                data-bs-toggle="modal"
-                                data-bs-target={`#${achievementDialog}`}
-                                onClick={() =>
-                                {
-                                    setSelected(reward);
-                                    setPaused(false);
-                                    void markSeen({ awardId: award.id }).catch(() => undefined);
-                                }}
-                            >
-                                <AchievementIcon reward={reward} />
-                                <span className="achievement-notification-text">
-                                    <span>Achievement earned</span>
-                                    <strong>{reward.name}</strong>
-                                    <span>{reward.description}</span>
-                                </span>
-                            </button>
-                            <button
-                                type="button"
-                                className="btn-close btn-close-white"
-                                aria-label="Dismiss achievement"
-                                onClick={() =>
-                                {
-                                    setPaused(false);
-                                    void markSeen({ awardId: award.id }).catch(() => undefined);
-                                }}
-                            />
-                        </div>
+                        />
                     )}
                 </div>,
                 document.body,

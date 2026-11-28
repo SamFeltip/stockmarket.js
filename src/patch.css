@@ -31,6 +31,16 @@ html, body, main:has(> #game-grid) { background-color: var(--bs-body-bg, #0f2c12
 #home-screen { grid-template-columns: minmax(0, 1fr); }
 #home-screen > * { min-width: 0; }
 .home-recent { grid-column: 1 / -1; }
+.home-recent-games {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 0.2rem 0.2rem 0.45rem;
+    scrollbar-color: #a5bd98 var(--bs-container-bg, #204712);
+}
+.home-recent-games .btn { flex: 0 0 auto; max-width: 85%; }
+.home-recent-games .btn:first-child { margin-inline-start: auto; }
+.home-recent-games .btn:last-child { margin-inline-end: auto; }
 .home-join, .home-start { padding: clamp(0.75rem, 3vw, 1.5rem); }
 .home-join-actions > .btn { flex: 1; min-width: 0; padding-inline: 0.5rem; }
 .lobby-page { min-height: 100vh; }

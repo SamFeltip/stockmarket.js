@@ -61,11 +61,11 @@ export function Home({ user }: { user: Board["user"] })
                     {recentGames.length > 0 && (
                         <section className="home-recent text-center" aria-labelledby="recent-games-heading">
                             <h3 id="recent-games-heading">Recent games</h3>
-                            <div className="d-flex flex-wrap justify-content-center gap-2">
+                            <div className="home-recent-games">
                                 {recentGames.map((game) => (
                                     <Link
                                         key={game.code}
-                                        className="btn btn-outline-light text-break mw-100"
+                                        className="btn btn-outline-light text-break"
                                         to={recentGamePath(game)}
                                     >
                                         {game.code.toUpperCase()}

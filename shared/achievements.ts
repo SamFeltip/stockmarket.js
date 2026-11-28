@@ -1,3 +1,5 @@
+import { extraRewards, type Milestone } from "./achievement-milestones";
+
 export interface AchievementFacts {
     buys: number;
     sells: number;
@@ -14,9 +16,10 @@ export interface AchievementFacts {
     finalReturn: number | null;
     rank: number | null;
     wasLast: boolean;
+    milestones: ReadonlySet<Milestone>;
 }
 
-export const achievementTiers = [
+const baseTiers = [
     { name: "Getting started", rewards: [
         { id: "first-buy", name: "First Buy", description: "Buy shares for the first time.", icon: "M3 19h18M5 15l5-5 4 3 6-7m-5 0h5v5", earned: (f) => f.buys >= 1 },
         { id: "first-sale", name: "First Sale", description: "Sell shares for the first time.", icon: "M3 18h18M4 8h11m-4-4 4 4-4 4m8-7v8", earned: (f) => f.sells >= 1 },
@@ -53,10 +56,20 @@ export const achievementTiers = [
         { id: "comeback", name: "Comeback Kid", description: "Win after having the lowest net worth outright at an earlier settlement.", icon: "M3 8a9 9 0 1 1 2 11M3 3v5h5m1 6 3-4 3 3 3-5", earned: (f) => f.rank === 1 && f.wasLast },
         { id: "triple", name: "Threefold", description: "Finish with at least three times your opening cash.", icon: "M12 3 3 8l9 5 9-5zm-9 9 9 5 9-5M3 16l9 5 9-5", earned: (f) => (f.finalReturn ?? 0) >= 3 },
     ] },
-] as const satisfies readonly { name: string; rewards: readonly {
-    id: string; name: string; description: string; icon: string; earned: (facts: AchievementFacts) => boolean;
-}[] }[];
+] as const satisfies readonly { name: string; rewards: readonly AchievementRule[] }[];
 
-export const achievements = achievementTiers.flatMap(({ rewards }) => [...rewards]);
+export interface Achievement { id: string; name: string; description: string; icon: string }
 
-export type Achievement = typeof achievements[number];
+interface AchievementRule extends Achievement { earned: (facts: AchievementFacts) => boolean }
+
+export const achievementTiers = baseTiers.map(({ name, rewards }, index) => ({
+    name,
+    rewards: [
+        ...rewards,
+        ...extraRewards[index].map((reward): AchievementRule => ({
+            ...reward, earned: (facts) => facts.milestones.has(reward.id),
+        })),
+    ],
+}));
+
+export const achievements = achievementTiers.flatMap(({ rewards }) => rewards);

@@ -157,7 +157,6 @@ export function Playing({ board, onActivateLoan, onRedeemDebenture, onActivateRi
                 />
                 <Modal id="passModal" title="Are you sure you want to pass?" portal>
                     <div className="modal-footer d-flex flex-row">
-                        <button type="button" className="btn btn-secondary flex-fill" data-bs-dismiss="modal" disabled={busy}>Cancel</button>
                         <button
                             type="button"
                             className="btn btn-primary flex-fill"

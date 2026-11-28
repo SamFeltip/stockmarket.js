@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { AchievementNotifications } from "../Achievements";
 import { SpectatorHeader } from "../SpectatorHeader";
 import { RightsIssue } from "../RightsIssue";
 import { useConvexAuth, useConvexConnectionState, useMutation, useQuery } from "convex/react";
@@ -132,6 +134,16 @@ export default function SpectatorPage()
         board?.game.status !== "waiting" && !board?.historyIncludesTrades,
         board?.players.length ?? 0, board?.game.tradeHistoryStart);
     const user = useQuery(api.users.me, isAuthenticated ? {} : "skip");
+    const recordSpectating = useMutation(api.profile.recordSpectating);
+    const viewedGame = user && !loading && board && board.game.status !== "waiting" ? board.game.id : undefined;
+
+    useEffect(() =>
+    {
+        if (viewedGame)
+        {
+            void recordSpectating({ gameId: viewedGame }).catch(() => undefined);
+        }
+    }, [viewedGame, recordSpectating]);
 
     useRememberRecentGame(user?._id, board?.game.code, "spectate");
     let screen;
@@ -165,6 +177,7 @@ export default function SpectatorPage()
     return (
         <div className="web-spectator">
             {screen}
+            {viewedGame && <AchievementNotifications gameId={viewedGame} />}
             {!connection.isWebSocketConnected && (
                 <div className="connection" role="status">
                     Reconnecting… Live data may be out of date. Check your internet connection.

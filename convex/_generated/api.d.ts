@@ -15,6 +15,8 @@ import type * as catalog from "../catalog.js";
 import type * as catalogAdmin from "../catalogAdmin.js";
 import type * as crons from "../crons.js";
 import type * as engine from "../engine.js";
+import type * as game_achievementHistory from "../game/achievementHistory.js";
+import type * as game_achievementTrades from "../game/achievementTrades.js";
 import type * as game_commands from "../game/commands.js";
 import type * as game_debenture from "../game/debenture.js";
 import type * as game_hosting from "../game/hosting.js";
@@ -59,6 +61,8 @@ declare const fullApi: ApiFromModules<{
   catalogAdmin: typeof catalogAdmin;
   crons: typeof crons;
   engine: typeof engine;
+  "game/achievementHistory": typeof game_achievementHistory;
+  "game/achievementTrades": typeof game_achievementTrades;
   "game/commands": typeof game_commands;
   "game/debenture": typeof game_debenture;
   "game/hosting": typeof game_hosting;
