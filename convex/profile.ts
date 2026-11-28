@@ -2,6 +2,7 @@ import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { achievements, achievementNotifications } from "../shared/achievements";
 import { spectatorAchievementId, type Milestone } from "../shared/achievement-milestones";
+import { qualifiesForTenMillion } from "../shared/achievement-strategies";
 import { legacyTechRounds } from "../shared/packs";
 import { displayGameStocks } from "../../stockmarket-shared/src/engine/packRules";
 import { mutation, query, type MutationCtx as MutationContext, type QueryCtx as QueryContext } from "./_generated/server";
@@ -115,6 +116,11 @@ async function profilePerformance(context: QueryContext, game: Document_<"games"
         {
             const { finalWorth, rank, trades, stocks } = cached;
             const earned = cached.earned.filter((id) => activeAchievements.has(id));
+            if (qualifiesForTenMillion(game.pack, finalWorth) && !earned.includes("classic-ten-million"))
+            {
+                earned.push("classic-ten-million");
+            }
+
             if (cached.achievementVersion !== achievementVersion)
             {
                 const [actions, periods] = await Promise.all([

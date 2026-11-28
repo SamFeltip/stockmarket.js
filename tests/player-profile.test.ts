@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { api } from "../convex/_generated/api";
-import { achievements } from "../shared/achievements";
+import { achievements, achievementTiers } from "../shared/achievements";
 import { achievementStocks } from "../shared/achievement-strategies";
 import { roster } from "../../stockmarket-shared/src/npc-catalog";
 import { setup } from "./game-setup";
@@ -126,7 +126,7 @@ it("stores every unlock but queues only the highest new reward in each category"
 
     await t.run(async (context) =>
     {
-        await context.db.patch(player._id, { cash: 5_000_000 });
+        await context.db.patch(player._id, { cash: 10_000_000 });
         await context.db.patch(game._id, { status: "closed", currentPeriod: game.periodCount });
     });
     await sam.mutation(api.rounds.next, { code, expectedPeriod: game.periodCount });
@@ -134,17 +134,27 @@ it("stores every unlock but queues only the highest new reward in each category"
     const announced = awards.map(({ achievement }) => achievement);
     const { earned } = await sam.query(api.profile.details, {});
 
-    expect(announced).toEqual(expect.arrayContaining(["classic-five-million", "triple"]));
+    expect(announced).toEqual(expect.arrayContaining(["classic-ten-million", "triple"]));
     expect(announced).not.toContain("classic-million");
+    expect(announced).not.toContain("classic-five-million");
     expect(announced).not.toContain("double");
-    expect(earned).toEqual(expect.arrayContaining(["classic-million", "classic-five-million", "double", "triple"]));
+    expect(earned).toEqual(expect.arrayContaining(["classic-million", "classic-five-million", "classic-ten-million", "double", "triple"]));
 
     const cached = await t.run(async (context) => await context.db.query("playerGameProfiles")
         .withIndex("by_player", (q) => q.eq("playerId", player._id)).unique());
     const { page: [history] } = await sam.query(api.profile.games, { paginationOpts: paginationOptions });
 
-    expect(cached).toMatchObject({ finalWorth: 5_000_000, rank: 1 });
+    expect(cached).toMatchObject({ finalWorth: 10_000_000, rank: 1 });
     expect(history.performance?.earned).toEqual(cached?.earned);
+
+    // A profile snapshot saved before this badge existed still has the final net worth.
+    await t.run(async (context) =>
+    {
+        await context.db.patch(cached!._id, { earned: cached!.earned.filter((id) => id !== "classic-ten-million") });
+    });
+    const { page: [olderHistory] } = await sam.query(api.profile.games, { paginationOpts: paginationOptions });
+
+    expect(olderHistory.performance?.earned).toContain("classic-ten-million");
 });
 
 it("calculates historical results using the settled net worth and each play style's opening balance", async () =>
@@ -158,17 +168,38 @@ it("calculates historical results using the settled net worth and each play styl
         await context.db.patch(player._id, { periodStartRanking: 1 });
         await context.db.insert("periodSummaries", { gameId: game._id, period: game.currentPeriod,
             opening: game.prices, settled: game.prices,
-            netWorth: [{ playerId: player._id, before: 3_000_000, value: 4_500_000 }] });
+            netWorth: [{ playerId: player._id, before: 3_000_000, value: 10_000_000 }] });
     });
 
     const { page: [history] } = await sam.query(api.profile.games, { paginationOpts: paginationOptions });
 
-    expect(history).toMatchObject({ pack: "tech", status: "finished", performance: { finalWorth: 4_500_000, rank: 1 } });
+    expect(history).toMatchObject({ pack: "tech", status: "finished", performance: { finalWorth: 10_000_000, rank: 1 } });
     expect(history.performance?.earned).toContain("profit-50");
     expect(history.performance?.earned).toContain("period-fifty");
     expect(history.performance?.earned).toContain("finish");
-    expect(history.performance?.earned).not.toContain("double");
+    expect(history.performance?.earned).not.toContain("classic-ten-million");
     expect(await sam.query(api.profile.notifications, { gameId: game._id })).toEqual([]);
-    expect(new Set(achievements.map(({ id }) => id)).size).toBe(86 + roster.length + achievementStocks.length);
-    expect(new Set(achievements.map(({ icon }) => icon)).size).toBe(86 + roster.length + achievementStocks.length);
+    expect(new Set(achievements.map(({ id }) => id)).size).toBe(87 + roster.length + achievementStocks.length);
+    expect(new Set(achievements.map(({ icon }) => icon)).size).toBe(87 + roster.length + achievementStocks.length);
+});
+
+it("places achievements in the requested tiers without changing their IDs", () =>
+{
+    const tiers = new Map(achievementTiers.map(({ name, rewards }) => [name, rewards.map(({ id }) => id)]));
+
+    expect([...tiers.keys()]).toEqual(["Getting started", "Beginner", "Experienced", "Expert", "Wolf of Wall Street"]);
+    expect(tiers.get("Beginner")).toEqual(expect.arrayContaining([
+        "one-pass-period", "sell-buy", "buy-sell", "bankrupt", "all-in-stock", "cash-at-close", "peer-pressure",
+        "three-sales", "large-buy", "period-ten", "low-worth", "zero-worth", "bankruptcy-all-in", "small-positions", "always-down",
+    ]));
+    expect(tiers.get("Experienced")).toEqual(expect.arrayContaining([
+        "all-stock-types", "rights-unowned", "rights-decline", "hold-declining", "copy-more", "classic-million",
+        "million-crash", "only-max", "late-lead-lost", "beat-frankie",
+    ]));
+    expect(tiers.get("Expert")).toEqual(expect.arrayContaining(["beat-casey", "beat-ada"]));
+    expect(tiers.get("Wolf of Wall Street")).toEqual(expect.arrayContaining([
+        "classic-ten-million", "all-lows", "all-highs", "beat-felix", "beat-morgan", "beat-sophie", "beat-jamie",
+        "beat-luke", "beat-jane", ...achievementStocks.map(({ key }) => `win-stock-${key}`),
+    ]));
+    expect(achievements.find(({ id }) => id === "always-down")?.name).toBe("Managed Decline");
 });

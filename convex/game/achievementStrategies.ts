@@ -1,6 +1,6 @@
 import type { Doc as Document_ } from "../_generated/dataModel";
 import type { Milestone } from "../../shared/achievement-milestones";
-import { achievementStocks } from "../../shared/achievement-strategies";
+import { achievementStocks, qualifiesForTenMillion } from "../../shared/achievement-strategies";
 import { sharesAvailable } from "../../shared/rules";
 import { rulesForPack } from "../../shared/packs";
 import { netWorth } from "../library";
@@ -148,6 +148,11 @@ export function finishingStrategies(earned: Set<Milestone>, game: Game, seat: Se
     if ((game.pack ?? "classic") === "classic" && finalWorth >= 5_000_000)
     {
         earned.add("classic-five-million");
+    }
+
+    if (qualifiesForTenMillion(game.pack, finalWorth))
+    {
+        earned.add("classic-ten-million");
     }
 
     const lastBargains = actions.filter(({ period }) => period === game.currentPeriod);
