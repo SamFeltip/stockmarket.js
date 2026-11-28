@@ -24,13 +24,13 @@ export function AchievementIcon({ reward }: { reward: Achievement })
     );
 }
 
-export function AchievementCollection({ earned }: { earned: ReadonlySet<string> })
+export function AchievementCollection({ earned, pending }: { earned: ReadonlySet<string>; pending: boolean })
 {
     return (
         <section className="card card-green profile-section" aria-labelledby="profile-achievements-title">
             <div className="profile-section-heading">
                 <h2 id="profile-achievements-title">Achievements</h2>
-                <p>{`${earned.size} of ${achievements.length} earned`}</p>
+                <p>{pending ? "Checking…" : `${earned.size} of ${achievements.length} earned`}</p>
             </div>
             {achievementTiers.map(({ name, rewards }, index) => (
                 <div key={name} className="achievement-tier">
@@ -48,7 +48,9 @@ export function AchievementCollection({ earned }: { earned: ReadonlySet<string> 
                                         <div>
                                             <strong>{reward.name}</strong>
                                             <p>{reward.description}</p>
-                                            <span className="visually-hidden">{unlocked ? "Earned" : "Locked"}</span>
+                                            {(unlocked || !pending) && (
+                                                <span className="visually-hidden">{unlocked ? "Earned" : "Locked"}</span>
+                                            )}
                                         </div>
                                     </li>
                                 );

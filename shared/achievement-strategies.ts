@@ -45,8 +45,8 @@ export const strategyRewards = [
     [
         { id: "corner-stock", name: "Corner the Market", description: "Own every share available in one stock.",
             icon: "M3 3h6M3 3v6m18-6h-6m6 0v6M3 21h6m-6 0v-6m18 6h-6m6 0v-6M8 8h8v8H8z" },
-        { id: "holder-exodus", name: "Last One Out", description: "Buy despite a negative insight while someone else holds the stock, then see every holder fully sell it that period.",
-            icon: "M4 5h10v14H4zm4 7h12m-3-3 3 3-3 3m-7-5v4" },
+        { id: "holder-exodus", name: "Seduced", description: "Buy despite a negative insight while someone else holds the stock, then see every holder fully sell it that period.",
+            icon: "M4 3h4v5a4 4 0 0 0 8 0V3h4v5a8 8 0 0 1-16 0V3Zm0 3h4m8 0h4M5 15l4 3 4-2 6 5m-4 0h4v-4" },
         { id: "tricked", name: "Tricked", description: "Buy a stock, see another player buy it, then sell all your shares in it that period.",
             icon: "M3 6h18M6 6v11h12V6m-9 5 3 3 5-5M9 20h6" },
         { id: "suspend-richer", name: "Level the Playing Field", description: "Suspend a rising share you don't own that a richer player holds.",
