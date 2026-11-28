@@ -49,16 +49,13 @@ function modeStats(games: PlayerGame[], names: ReadonlyMap<number, string>)
     return { average, best, winRate, completed: finished.length, trades, favourites };
 }
 
-function ProfileView({ user, games, recent, stockNames, earnedRewards, loading }: {
-    user: Board["user"];
+function ProfileContent({ games, recent, stockNames, earnedRewards }: {
     games: PlayerGame[];
     recent: ProfileGame[];
     stockNames: { key: number; name: string }[];
     earnedRewards: string[];
-    loading: boolean;
 })
 {
-    const navigate = useNavigate();
     const earned = new Set([...earnedRewards, ...games.flatMap(({ performance }) => performance?.earned ?? [])]);
     const names = new Map(stockNames.map(({ key, name }) => [key, name]));
     const modes = packIds.flatMap((pack) =>
@@ -69,17 +66,7 @@ function ProfileView({ user, games, recent, stockNames, earnedRewards, loading }
     });
 
     return (
-        <main className="player-profile">
-            <nav className="profile-nav" aria-label="Player page">
-                <Link to="/" className="btn btn-outline-light">← Home</Link>
-                <button type="button" className="btn btn-outline-light" onClick={() => void navigate("/logout")}>Sign out</button>
-            </nav>
-
-            <header className="card card-green profile-header">
-                <img src={user.profileRoot} className="rounded-circle" alt="" />
-                <h1>{user.name}</h1>
-            </header>
-
+        <>
             <section className="card card-green profile-section" aria-labelledby="profile-games-title">
                 <div className="profile-section-heading">
                     <h2 id="profile-games-title">Recent games</h2>
@@ -106,15 +93,14 @@ function ProfileView({ user, games, recent, stockNames, earnedRewards, loading }
                             </li>
                         ))}
                     </ul>
-                ) : <p className="profile-empty">{loading ? "Loading games…" : "Your games will appear here."}</p>}
+                ) : <p className="profile-empty">Your games will appear here.</p>}
             </section>
 
             <section className="card card-green profile-section" aria-labelledby="profile-stats-title">
                 <div className="profile-section-heading">
                     <h2 id="profile-stats-title">Play stats</h2>
-                    {loading && <p role="status">Loading history…</p>}
                 </div>
-                {modes.length === 0 && !loading && <p className="profile-empty">Start a game to see stats for its play style.</p>}
+                {modes.length === 0 && <p className="profile-empty">Start a game to see stats for its play style.</p>}
                 {modes.length > 0 && (
                     <div className="profile-modes">
                         {modes.map(({ pack, stats }) => (
@@ -156,12 +142,13 @@ function ProfileView({ user, games, recent, stockNames, earnedRewards, loading }
             </section>
 
             <AchievementCollection earned={earned} />
-        </main>
+        </>
     );
 }
 
 export function PlayerProfile({ user }: { user: Board["user"] })
 {
+    const navigate = useNavigate();
     const { results, status, loadMore } = usePaginatedQuery(api.profile.games, {}, { initialNumItems: pageSize });
     const details = useQuery(api.profile.details);
     const [recent] = useState(() => readRecentGames(user._id));
@@ -202,14 +189,33 @@ export function PlayerProfile({ user }: { user: Board["user"] })
         }
     }
 
+    const loading = status !== "Exhausted" || details === undefined || statusResults.includes(undefined);
+
     return (
-        <ProfileView
-            user={user}
-            games={results}
-            recent={[...visits.values()]}
-            stockNames={details?.stockNames ?? []}
-            earnedRewards={details?.earned ?? []}
-            loading={status !== "Exhausted" || details === undefined || statusResults.includes(undefined)}
-        />
+        <main className="player-profile">
+            <nav className="profile-nav" aria-label="Player page">
+                <Link to="/" className="btn btn-outline-light">← Home</Link>
+                <button type="button" className="btn btn-outline-light" onClick={() => void navigate("/logout")}>Sign out</button>
+            </nav>
+
+            <header className="card card-green profile-header">
+                <img src={user.profileRoot} className="rounded-circle" alt="" />
+                <h1>{user.name}</h1>
+            </header>
+
+            {loading ? (
+                <div className="card card-green profile-section profile-loading" role="status">
+                    <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                    <p>Loading profile…</p>
+                </div>
+            ) : (
+                <ProfileContent
+                    games={results}
+                    recent={[...visits.values()]}
+                    stockNames={details.stockNames}
+                    earnedRewards={details.earned}
+                />
+            )}
+        </main>
     );
 }

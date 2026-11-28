@@ -1,4 +1,5 @@
-html:has(.player-profile), body:has(.player-profile) { overflow-x: clip; }
+html:has(.player-profile) { overflow-x: clip; scrollbar-gutter: stable; }
+body:has(.player-profile) { overflow-x: clip; }
 body:has(.player-profile) { width: 100% !important; }
 
 .player-profile {
@@ -23,6 +24,7 @@ body:has(.player-profile) { width: 100% !important; }
 .profile-nav .btn { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1rem; }
 
 .profile-header.card {
+    --profile-avatar-size: clamp(3.5rem, 9vw, 6.5rem);
     flex-direction: row;
     align-items: center;
     gap: clamp(0.8rem, 3vw, 1.5rem);
@@ -30,8 +32,8 @@ body:has(.player-profile) { width: 100% !important; }
 }
 
 .profile-header img {
-    width: clamp(3.5rem, 9vw, 6.5rem);
-    aspect-ratio: 1;
+    width: var(--profile-avatar-size, 3.5rem);
+    height: var(--profile-avatar-size, 3.5rem);
     object-fit: cover;
     flex: none;
 }
@@ -44,6 +46,8 @@ body:has(.player-profile) { width: 100% !important; }
 
 .profile-header h1, .profile-section h2, .profile-section h3, .profile-section h4 { margin: 0; }
 .profile-section.card { min-width: 0; padding: clamp(1rem, 2.5vw, 1.6rem); gap: 1rem; color: white; }
+.profile-loading.card { flex-direction: row; align-items: center; min-height: 5.5rem; }
+.profile-loading p { font-size: 0.9rem; }
 .profile-section h2 { font-size: clamp(1.3rem, 3vw, 1.9rem); }
 .profile-section h3 { font-size: 1.15rem; }
 .profile-section-heading p, .profile-empty { color: #c6d7c3; font-size: 0.9rem; }
