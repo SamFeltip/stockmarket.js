@@ -1,3 +1,4 @@
+import type { Strategy } from "./achievement-strategies";
 import type { PersonalityId } from "../packages/game-contracts/src";
 import { roster } from "../../stockmarket-shared/src/npc-catalog";
 
@@ -78,4 +79,4 @@ export const extraRewards = [
     ],
 ] as const;
 
-export type Milestone = typeof extraRewards[number][number]["id"];
+export type Milestone = typeof extraRewards[number][number]["id"] | Strategy;

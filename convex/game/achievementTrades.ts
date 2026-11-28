@@ -8,6 +8,7 @@ export type Summary = Pick<Document_<"periodSummaries">, "period" | "opening" | 
 interface Lot {
     quantity: number;
     cost?: number;
+    period: number;
     closes: number;
     zeroCloses: number;
     wentBankrupt: boolean;
@@ -18,7 +19,8 @@ export interface Position {
     closes: number;
 }
 
-function sellShares(positions: Map<number, Position>, stock: number, quantity: number)
+function sellShares(positions: Map<number, Position>, stock: number, quantity: number,
+    period: number, price: number | undefined, earned: Set<Milestone>)
 {
     const position = positions.get(stock);
     if (!position)
@@ -30,6 +32,10 @@ function sellShares(positions: Map<number, Position>, stock: number, quantity: n
     for (const lot of position.lots)
     {
         const sold = Math.min(lot.quantity, quantity);
+        if (sold > 0 && lot.period < period && price !== undefined && price === lot.cost)
+        {
+            earned.add("same-price-sale");
+        }
 
         lot.quantity -= sold;
         quantity -= sold;
@@ -47,7 +53,7 @@ export function replayTrades(actions: readonly Action[], positions: Map<number, 
 {
     const buys = new Set<number>();
     const sells = new Set<number>();
-    for (const { action, unitPrice } of actions)
+    for (const { action, unitPrice, period } of actions)
     {
         switch (action.kind)
         {
@@ -62,7 +68,7 @@ export function replayTrades(actions: readonly Action[], positions: Map<number, 
                 const position = positions.get(action.stockKey) ?? { closes: 0, lots: [] };
 
                 position.lots.push({
-                    quantity: action.quantity, cost: unitPrice, closes: 0, zeroCloses: 0, wentBankrupt: false,
+                    quantity: action.quantity, cost: unitPrice, period, closes: 0, zeroCloses: 0, wentBankrupt: false,
                 });
                 positions.set(action.stockKey, position);
                 break;
@@ -75,7 +81,7 @@ export function replayTrades(actions: readonly Action[], positions: Map<number, 
                     earned.add("buy-sell");
                 }
 
-                sellShares(positions, action.stockKey, action.quantity);
+                sellShares(positions, action.stockKey, action.quantity, period, unitPrice, earned);
                 break;
             }
             case "debenture": {

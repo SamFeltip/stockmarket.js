@@ -9,7 +9,7 @@ type Seat = Document_<"players">;
 type PortfolioEvent = Pick<Document_<"feed">, "period" | "portfolio">;
 type Standing = NonNullable<Summary["netWorth"]>[number];
 
-function byPeriod<T extends { period: number }>(entries: readonly T[])
+export function byPeriod<T extends { period: number }>(entries: readonly T[])
 {
     const periods = new Map<number, T[]>();
     for (const entry of entries)
@@ -54,7 +54,7 @@ function topEarner(standings: readonly Standing[], previous: ReadonlyMap<string,
 
 export function marketMilestones(game: Pick<Game, "pack" | "currentPeriod" | "tradeHistoryStart">,
     seatId: string, actions: readonly Action[], periods: readonly Summary[], events: readonly PortfolioEvent[],
-    finalWorth: number | null)
+    finalWorth: number | null, live = false)
 {
     const earned = new Set<Milestone>();
     const actionsByPeriod = byPeriod(actions);
@@ -123,7 +123,7 @@ export function marketMilestones(game: Pick<Game, "pack" | "currentPeriod" | "tr
         if (!summary)
         {
             // Older games can lack early summaries. A gap prevents proving a full-game holdings pattern.
-            if (period < game.currentPeriod)
+            if (!live && period < game.currentPeriod)
             {
                 positions.clear();
                 completeHistory = false;

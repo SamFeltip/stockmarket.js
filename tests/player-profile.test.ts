@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { api } from "../convex/_generated/api";
 import { achievements } from "../shared/achievements";
+import { achievementStocks } from "../shared/achievement-strategies";
 import { roster } from "../../stockmarket-shared/src/npc-catalog";
 import { setup } from "./game-setup";
 
@@ -46,6 +47,22 @@ it("awards authenticated players once for a successful trade and keeps the rewar
     ]);
     expect(page[0].performance).toMatchObject({ finalWorth: null, rank: null, trades: 1,
         stocks: [{ key: 8, purchases: 1 }] });
+});
+
+it("records the engine-verified maximum and concentration for an all-in trade", async () =>
+{
+    const { t, sam } = await setup();
+    const code = "test";
+
+    await sam.mutation(api.games.start, { code });
+    await sam.mutation(api.trading.play, { code, expectedTurn: 0, expectedPeriod: 0, stockKey: 8, quantity: 24_000 });
+    const { game, player } = await sam.query(api.board.get, { code });
+    const trade = await t.run(async (context) => await context.db.query("gameActions")
+        .withIndex("by_actor", (q) => q.eq("actorPlayerId", player._id)).first());
+    const awards = await sam.query(api.profile.notifications, { gameId: game._id });
+
+    expect(trade?.achievement).toMatchObject({ maxed: true, allInStock: 8, cashOnly: false });
+    expect(awards.map(({ achievement }) => achievement)).toContain("all-in-stock");
 });
 
 it("awards spectating once for a started game and does not count a waiting lobby", async () =>
@@ -95,6 +112,37 @@ it("awards a completed pass period after settlement", async () =>
     expect(awards.map(({ achievement }) => achievement)).toEqual(expect.arrayContaining(["one-pass-period", "cash-period"]));
 });
 
+it("stores every unlock but queues only the highest new reward in each category", async () =>
+{
+    const { t, sam } = await setup();
+    const code = "test";
+
+    await sam.mutation(api.games.start, { code });
+    const { game, player } = await sam.query(api.board.get, { code });
+
+    await t.run(async (context) =>
+    {
+        await context.db.patch(player._id, { cash: 5_000_000 });
+        await context.db.patch(game._id, { status: "closed", currentPeriod: game.periodCount });
+    });
+    await sam.mutation(api.rounds.next, { code, expectedPeriod: game.periodCount });
+    const awards = await sam.query(api.profile.notifications, { gameId: game._id });
+    const announced = awards.map(({ achievement }) => achievement);
+    const { earned } = await sam.query(api.profile.details, {});
+
+    expect(announced).toEqual(expect.arrayContaining(["classic-five-million", "triple"]));
+    expect(announced).not.toContain("classic-million");
+    expect(announced).not.toContain("double");
+    expect(earned).toEqual(expect.arrayContaining(["classic-million", "classic-five-million", "double", "triple"]));
+
+    const cached = await t.run(async (context) => await context.db.query("playerGameProfiles")
+        .withIndex("by_player", (q) => q.eq("playerId", player._id)).unique());
+    const { page: [history] } = await sam.query(api.profile.games, { paginationOpts: paginationOptions });
+
+    expect(cached).toMatchObject({ finalWorth: 5_000_000, rank: 1 });
+    expect(history.performance?.earned).toEqual(cached?.earned);
+});
+
 it("calculates historical results using the settled net worth and each play style's opening balance", async () =>
 {
     const { t, sam } = await setup();
@@ -117,6 +165,6 @@ it("calculates historical results using the settled net worth and each play styl
     expect(history.performance?.earned).toContain("finish");
     expect(history.performance?.earned).not.toContain("double");
     expect(await sam.query(api.profile.notifications, { gameId: game._id })).toEqual([]);
-    expect(new Set(achievements.map(({ id }) => id)).size).toBe(54 + roster.length);
-    expect(new Set(achievements.map(({ icon }) => icon)).size).toBe(54 + roster.length);
+    expect(new Set(achievements.map(({ id }) => id)).size).toBe(86 + roster.length + achievementStocks.length);
+    expect(new Set(achievements.map(({ icon }) => icon)).size).toBe(86 + roster.length + achievementStocks.length);
 });

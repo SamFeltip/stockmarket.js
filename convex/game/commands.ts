@@ -1,15 +1,19 @@
 import * as engine from "../../../stockmarket-shared/src/engine/commands";
-import { awardGameAchievements } from "../profile";
+import { awardLiveAchievements, awardSingleAchievement } from "../profile";
 import type { Arguments } from "../engine";
 import { runEngine } from "../engine";
 import type { MutationCtx as MutationContext } from "../_generated/server";
 export async function applyTurn(context: MutationContext, ...arguments_: Arguments<typeof engine.applyTurn>)
 {
-    await runEngine(context, (runtime) => engine.applyTurn(runtime, ...arguments_));
-    const player = await context.db.get(arguments_[0].playerId);
-    if (player?.userId && arguments_[0].action.kind !== "pass")
+    const { game, player, cashOnly } = await runEngine(context, (runtime) => engine.applyTurn(runtime, ...arguments_));
+    if (player.userId && arguments_[0].action.kind === "pass" && cashOnly)
     {
-        await awardGameAchievements(context, player.gameId, player._id);
+        await awardSingleAchievement(context, game._id, player.userId, "all-in-cash");
+    }
+
+    if (player.userId && arguments_[0].action.kind !== "pass")
+    {
+        await awardLiveAchievements(context, game, player);
     }
 }
 

@@ -1,5 +1,5 @@
 import * as engine from "../../stockmarket-shared/src/engine/rightsIssue";
-import { awardGameAchievements } from "./profile";
+import { awardLiveAchievements, awardSingleAchievement } from "./profile";
 import { runEngine, type Arguments } from "./engine";
 import { v } from "convex/values";
 import { internalMutation, mutation } from "./_generated/server";
@@ -25,7 +25,7 @@ export async function activateRightsIssue(context: MutationContext,
     const result = await runEngine(context, (runtime) => engine.activateRightsIssue(runtime, ...arguments_));
     if (arguments_[1].userId)
     {
-        await awardGameAchievements(context, arguments_[0]._id, arguments_[1]._id);
+        await awardLiveAchievements(context, arguments_[0], arguments_[1]);
     }
 
     return result;
@@ -84,10 +84,15 @@ export async function purchase(context: MutationContext,
 {
     const [game, quantity] = arguments_;
     const result = await runEngine(context, (runtime) => engine.purchase(runtime, ...arguments_));
-    const playerId = game.rightsIssue?.offers[game.rightsIssue.index]?.playerId;
-    if (quantity > 0 && playerId)
+    const offer = game.rightsIssue?.offers[game.rightsIssue.index];
+    const declinedOwn = quantity === 0 && offer?.held && offer.playerId === game.rightsIssue?.actorPlayerId;
+    if (offer && (quantity > 0 || declinedOwn))
     {
-        await awardGameAchievements(context, game._id, playerId);
+        const seat = await context.db.get(offer.playerId);
+        if (seat?.userId)
+        {
+            await (declinedOwn ? awardSingleAchievement(context, game._id, seat.userId, "rights-decline") : awardLiveAchievements(context, game, seat));
+        }
     }
 
     return result;

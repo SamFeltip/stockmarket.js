@@ -39,7 +39,12 @@ export default defineSchema({
     }).index("email", ["email"]),
     playerAchievements: defineTable({
         userId: v.id("users"), gameId: v.id("games"), achievement: v.string(), seen: v.boolean(),
-    }).index("by_user", ["userId"]).index("by_user_game_seen", ["userId", "gameId", "seen"]),
+    }).index("by_user", ["userId"]).index("by_user_game_seen", ["userId", "gameId", "seen"])
+        .index("by_user_achievement", ["userId", "achievement"]),
+    playerGameProfiles: defineTable({
+        playerId: v.id("players"), finalWorth: v.number(), rank: v.union(v.number(), v.null()), trades: v.number(),
+        stocks: v.array(v.object({ key: v.number(), purchases: v.number() })), earned: v.array(v.string()),
+    }).index("by_player", ["playerId"]),
     stocks: defineTable(stockFields).index("by_key", ["key"]),
     insights: defineTable(insightFields).index("by_key", ["key"]),
     games: defineTable({
@@ -102,10 +107,15 @@ export default defineSchema({
         actorPlayerId: v.id("players"), action: v.union(actionValidator, v.object({
             kind: v.literal("government-loan"), insightId: v.id("playerInsights"),
         }), v.object({ kind: v.literal("debenture"), insightId: v.id("playerInsights"), stockKey: v.number() })),
-        unitPrice: v.optional(v.number()),
-        rightsIssueId: v.optional(v.id("playerInsights")),
+        unitPrice: v.optional(v.number()), rightsIssueId: v.optional(v.id("playerInsights")),
+        rightsStockKey: v.optional(v.number()), rightsHeld: v.optional(v.number()),
+        achievement: v.optional(v.object({ cashOnly: v.optional(v.boolean()), allInStock: v.optional(v.number()),
+            maxed: v.optional(v.boolean()), roleAfter: v.optional(companyRoleValidator),
+            beforeWorth: v.optional(v.number()), afterWorth: v.optional(v.number()), roleLeaders: v.optional(v.array(v.id("players"))) })),
     }).index("by_game_period_turn", ["gameId", "period", "turn"]).index("by_actor", ["actorPlayerId"]),
     periodSummaries: defineTable({ gameId: v.id("games"), period: v.number(), opening: pricesValidator, settled: pricesValidator,
+        achievementForecasts: v.optional(v.array(v.object({ playerId: v.id("players"), down: v.array(v.number()), bankrupt: v.array(v.number()) }))),
+        unsuspended: v.optional(pricesValidator),
         netWorth: v.optional(v.array(v.object({ playerId: v.id("players"), value: v.number(),
             before: v.optional(v.number()), cashChange: v.optional(v.number()),
             stockValues: v.optional(v.array(v.number())),
@@ -135,7 +145,8 @@ export default defineSchema({
         cashBonus: v.optional(v.number()),
         stockKey: v.optional(v.number()), quantity: v.optional(v.number()),
         roleBefore: v.optional(companyRoleValidator), roleAfter: v.optional(companyRoleValidator),
-        playerId: v.optional(v.id("players")),
+        playerId: v.optional(v.id("players")), rightsDeclined: v.optional(v.boolean()),
+        suspension: v.optional(v.object({ targeted: v.optional(v.array(v.id("players"))) })),
         portfolio: v.optional(v.object({ turn: v.number(), before: v.number(), after: v.number(),
             chanceKind: v.optional(chanceKindValidator) })),
         bargainRound: v.optional(v.number()), chartPeriod: v.optional(v.number()),

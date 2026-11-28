@@ -1,9 +1,13 @@
+html:has(.player-profile), body:has(.player-profile) { overflow-x: clip; }
+body:has(.player-profile) { width: 100% !important; }
+
 .player-profile {
     width: min(100%, 92rem);
     min-width: 0;
     margin-inline: auto;
     padding: 1.25rem clamp(0.75rem, 3vw, 2.5rem) 2rem;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 1rem;
 }

@@ -1,3 +1,4 @@
+import { strategyRewards } from "./achievement-strategies";
 import { extraRewards, type Milestone } from "./achievement-milestones";
 
 export interface AchievementFacts {
@@ -66,10 +67,43 @@ export const achievementTiers = baseTiers.map(({ name, rewards }, index) => ({
     name,
     rewards: [
         ...rewards,
-        ...extraRewards[index].map((reward): AchievementRule => ({
+        ...[...extraRewards[index], ...strategyRewards[index]].map((reward): AchievementRule => ({
             ...reward, earned: (facts) => facts.milestones.has(reward.id),
         })),
     ],
 }));
 
 export const achievements = achievementTiers.flatMap(({ rewards }) => rewards);
+
+// Each ladder is ordered from its lowest threshold to its highest threshold.
+const notificationLadders = {
+    diversification: ["spread-bets", "three-stocks", "five-stocks"],
+    tradeCount: ["three-trades", "ten-trades", "twenty-trades"],
+    saleCount: ["first-sale", "three-sales", "ten-sales"],
+    shareVolume: ["volume", "hundred-thousand"],
+    chairmanships: ["chairman", "two-chairs"],
+    settlementReturn: ["period-ten", "period-fifty"],
+    finalReturn: ["profit", "profit-25", "profit-50", "double", "triple"],
+    passedPeriods: ["one-pass-period", "two-pass-periods"],
+    npcOpponents: ["npc-only", "five-npcs"],
+    humanOpponents: ["multiplayer", "five-humans"],
+    bankruptcyDuration: ["bankrupt", "bankrupt-three"],
+    cashDuration: ["all-in-cash", "cash-period"],
+    minimumWorth: ["low-worth", "zero-worth"],
+    classicWorth: ["classic-million", "classic-five-million"],
+};
+
+export function achievementNotifications(earned: readonly string[])
+{
+    const announced = new Set(earned);
+    for (const ladder of Object.values(notificationLadders))
+    {
+        const highest = ladder.findLastIndex((id) => announced.has(id));
+        for (const id of ladder.slice(0, Math.max(0, highest)))
+        {
+            announced.delete(id);
+        }
+    }
+
+    return announced;
+}
