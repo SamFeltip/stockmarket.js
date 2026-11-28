@@ -7,14 +7,15 @@ import { useTradeHistory } from "./use-trade-history";
 const tradeHistoryQuery = api.tv.trades;
 
 export function useBoardSubscriptions(
-    gameId: Id<"games"> | undefined, period: number | undefined, waiting: boolean,
-    seatCount: number, start: number | undefined, lastPeriod: number | undefined,
+    gameId: Id<"games"> | undefined, period: number | undefined, subscribe: boolean,
+    seatCount: number, start: number | undefined,
 )
 {
-    const cursor = useQuery(api.rounds.progress, gameId ? { gameId } : "skip");
-    const trades = useTradeHistory(tradeHistoryQuery, gameId && !waiting ? { gameId, seatCount, start } : undefined,
-        lastPeriod);
+    const activeGameId = subscribe ? gameId : undefined;
+    const cursor = useQuery(api.rounds.progress, activeGameId ? { gameId: activeGameId } : "skip");
+    const trades = useTradeHistory(tradeHistoryQuery,
+        activeGameId ? { gameId: activeGameId, seatCount, start } : undefined, period);
 
     return { cursor: cursor?.period === period ? cursor : undefined, trades,
-        loading: Boolean(gameId && (cursor === undefined || (!waiting && trades === undefined))) };
+        loading: Boolean(activeGameId && (cursor === undefined || trades === undefined)) };
 }

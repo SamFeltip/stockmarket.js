@@ -134,8 +134,11 @@ describe("TV spectator integration", () =>
             }
         });
         const later = await t.query(api.tv.board, { code: "test" });
+        const live = await t.query(api.tv.board, { code: "test", separateSubscriptions: true });
 
         expect(later?.latestPurchase?.message).toContain(stock.name);
+        expect(live?.latestPurchase).toBeNull();
+        expect(live?.feed).toEqual(later?.feed);
         expect(later?.feed).toHaveLength(24);
         expect(await t.query(api.tv.board, { code: "missing" })).toBeNull();
     });

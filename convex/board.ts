@@ -1,8 +1,7 @@
 import { debentureClaims } from "./game/debenture";
-import { companyRoles } from "../shared/company-roles";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
-import { member, members, netWorth, netWorthHistory, revealProgress, roundInsights, tradeHistory } from "./library";
+import { boardHistory, member, members, netWorth, revealProgress, rolesByPlayer, roundInsights } from "./library";
 
 import { phoneHost, spectatorHost } from "./game/hosting";
 import { publicIdentity } from "./npc/identity";
@@ -17,9 +16,12 @@ export const get = query({
     args: { code: v.string(), separateSubscriptions: v.optional(v.boolean()) },
     handler: async (context, { code, separateSubscriptions }) =>
     {
-        const { game, player, user } = await member(context, code);
-        const seats = await members(context, game._id);
-        const stocks = await displayGameStocks(readEngine(context), game);
+        const { game, player, user, seats: preparedSeats } = await member(context, code);
+        const [seats, stocks] = await Promise.all([
+            preparedSeats ?? members(context, game._id),
+            displayGameStocks(readEngine(context), game),
+        ]);
+        const roles = rolesByPlayer(seats, stocks);
         const reveal = game.status === "closed" || game.status === "special_insights" || game.status === "finished";
         const allInsights = reveal ? await roundInsights(context, game)
             : await playerPeriodInsights(readEngine(context), player._id, game.currentPeriod);
@@ -31,17 +33,14 @@ export const get = query({
 
             return { _id: seat._id, _creationTime: seat._creationTime, gameId: seat.gameId,
                 userId: seat.userId, controller: seat.controller ?? { kind: "human" as const, userId: seat.userId! },
-                roles: stocks.flatMap((stock) => companyRoles(seats, stock.key)
-                    .filter((role) => role.playerId === seat._id)
-                    .map((role) => ({ stockKey: stock.key, role: role.role }))),
+                roles: roles.get(seat._id) ?? [],
                 cash: seat.cash, holdings: seat.holdings, active: seat.active, ...display,
                 netWorth: netWorth(seat, game) };
         }));
         const ranking = [...players].toSorted((a, b) => b.netWorth - a.netWorth);
-        const [feed, trades, history] = await Promise.all([
+        const [feed, { trades, portfolioHistory, portfolioEvents, historyIncludesTrades }] = await Promise.all([
             context.db.query("feed").withIndex("by_game", (q) => q.eq("gameId", game._id)).order("desc").take(100),
-            separateSubscriptions ? [] : tradeHistory(context, game._id, seats.length, game.tradeHistoryStart),
-            netWorthHistory(context, game),
+            boardHistory(context, game, seats.length, separateSubscriptions),
         ]);
 
         const legacyRounds = legacyTechRounds(game);
@@ -67,7 +66,7 @@ export const get = query({
                 rightsIssue: game.rightsIssue },
             debentureOffers: claims,
             player, user: { _id: user._id, name: user.name, profileRoot: user.profileRoot }, stocks, feed,
-            trades, ...history,
+            trades, portfolioHistory, portfolioEvents, historyIncludesTrades,
             players: players.map((seat) => ({
                 ...seat, ranking: ranking.findIndex((item) => item._id === seat._id) + 1,
             })),

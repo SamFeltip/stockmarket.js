@@ -1,3 +1,4 @@
+import { companyRoles, type CompanyRole } from "../shared/company-roles";
 import * as engine from "../../stockmarket-shared/src/engine/library";
 import { readEngine, runEngine, type Arguments } from "./engine";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -51,10 +52,32 @@ export async function member(context: QueryContext, code: string)
         fail("Join this game first");
     }
 
-    const prepared = player.directorSince === undefined
-        ? (await members(context, game._id)).find((seat) => seat._id === player._id)! : player;
+    const seats = player.directorSince === undefined ? await members(context, game._id) : undefined;
 
-    return { user, game, player: prepared };
+    return { user, game, player: seats?.find((seat) => seat._id === player._id) ?? player, seats };
+}
+
+export function rolesByPlayer(seats: Document_<"players">[], stocks: { key: number }[])
+{
+    const roles = new Map<string, { stockKey: number; role: CompanyRole }[]>();
+    for (const { key } of stocks)
+    {
+        for (const { playerId, role } of companyRoles(seats, key))
+        {
+            const existing = roles.get(playerId);
+            const entry = { stockKey: key, role };
+            if (existing)
+            {
+                existing.push(entry);
+            }
+            else
+            {
+                roles.set(playerId, [entry]);
+            }
+        }
+    }
+
+    return roles;
 }
 
 export function seedStocks(context: MutationContext)
@@ -86,113 +109,140 @@ export async function revealProgress(context: QueryContext, game: Document_<"gam
     return cursor?.period === game.currentPeriod ? { step: cursor.step, summary: cursor.summary } : game.revealProgress;
 }
 
-async function legacyTradeHistory(context: QueryContext, gameId: Id<"games">, seatCount: number,
-    before: number | undefined)
-{
-    const feed = await context.db.query("feed").withIndex("by_game_period", (q) =>
-    {
-        const range = q.eq("gameId", gameId);
+export interface TradeHistoryRange { from: number; before: number }
 
-        return before === undefined ? range : range.lt("period", before);
-    })
-        .filter((q) => q.neq(q.field("quantity"), undefined)).collect();
-    const trades = feed.flatMap(({ stockKey, period, title, imageRoot, quantity, debenturePayout, redemptionName }) =>
-        stockKey !== undefined && quantity
-            ? [{ stockKey, period, title, imageRoot, quantity, debenturePayout, redemptionName }] : []);
-    if (trades.length === 0)
+export function currentHistoryRange(game: Document_<"games">): TradeHistoryRange
+{
+    return { from: 0, before: game.currentPeriod + 1 };
+}
+
+type TradeRow = Document_<"feed"> & { stockKey: number; quantity: number };
+
+async function legacyTradePositions(context: QueryContext, gameId: Id<"games">,
+    trades: TradeRow[], seatCount?: number)
+{
+    const positions = new Map<Id<"feed">, { playerId: Id<"players">; bargainRound: number }>();
+    const periods = new Set(trades.filter((trade) => trade.playerId === undefined
+      || trade.bargainRound === undefined).map(({ period }) => period));
+    if (periods.size === 0)
     {
-        return [];
+        return positions;
     }
 
-    const actions = await context.db.query("gameActions")
-        .withIndex("by_game_period_turn", (q) =>
-        {
-            const range = q.eq("gameId", gameId);
+    const first = Math.min(...periods);
+    const last = Math.max(...periods);
+    const [actions, count] = await Promise.all([
+        context.db.query("gameActions").withIndex("by_game_period_turn", (q) =>
+            q.eq("gameId", gameId).gte("period", first).lte("period", last)).collect(),
+        seatCount ?? context.db.query("players").withIndex("by_game", (q) => q.eq("gameId", gameId))
+            .collect().then((seats) => seats.length),
+    ]);
+    if (count === 0)
+    {
+        return positions;
+    }
 
-            return before === undefined ? range : range.lt("period", before);
-        }).collect();
-    const periods = new Set(trades.map((trade) => trade.period));
-
-    return [...periods].flatMap((period) =>
+    for (const period of periods)
     {
         const events = trades.filter((trade) => trade.period === period);
         const recorded = actions.filter((entry) => entry.period === period
           && (entry.action.kind === "buy" || entry.action.kind === "sell" || entry.action.kind === "debenture"));
-        // Keep the original public names and portraits. Older records with incomplete logs
-        // retain their trades without guessing which round they belonged to.
-        const matched = seatCount > 0 && recorded.length === events.length && events.every((trade, index) =>
+        // Incomplete logs retain their public markers without guessing the actor or bargain.
+        const matched = recorded.length === events.length && events.every((trade, index) =>
         {
-            const { action, turn } = recorded[index];
-            if (!("stockKey" in action) || action.stockKey !== trade.stockKey || turn < 0 || turn >= seatCount * 3)
+            const { action, turn, actorPlayerId } = recorded[index];
+            if (!("stockKey" in action) || action.stockKey !== trade.stockKey || turn < 0 || turn >= count * 3
+              || (trade.playerId !== undefined && trade.playerId !== actorPlayerId))
             {
                 return false;
             }
 
             return action.kind === "debenture" ? trade.debenturePayout !== undefined
-                : trade.debenturePayout === undefined && trade.quantity === (action.kind === "buy" ? 1 : -1) * action.quantity;
+                : trade.debenturePayout === undefined
+                  && trade.quantity === (action.kind === "buy" ? 1 : -1) * action.quantity;
         });
+        if (matched)
+        {
+            for (const [index, trade] of events.entries())
+            {
+                const { actorPlayerId, turn } = recorded[index];
 
-        return events.map(({ stockKey, title, imageRoot, quantity, debenturePayout, redemptionName }, index) => ({
-            stockKey, period, title, imageRoot, quantity,
-            ...(debenturePayout !== undefined && { debenturePayout }),
-            ...(redemptionName && { redemptionName }),
-            playerId: matched ? recorded[index].actorPlayerId : undefined,
-            bargainRound: matched ? Math.floor(recorded[index].turn / seatCount) + 1 : undefined,
-        }));
+                positions.set(trade._id, { playerId: actorPlayerId, bargainRound: Math.floor(turn / count) + 1 });
+            }
+        }
+    }
+
+    return positions;
+}
+
+async function chartHistory(context: QueryContext, gameId: Id<"games">, { from, before }: TradeHistoryRange,
+    seatCount?: number, includePortfolio = false)
+{
+    // Period and the metadata on each row cover both old and new games without reading the changing game document.
+    const feed = await context.db.query("feed").withIndex("by_game_period", (q) =>
+        q.eq("gameId", gameId).gte("period", from).lt("period", before)).filter((q) =>
+    {
+        const trade = q.and(q.neq(q.field("quantity"), undefined), q.neq(q.field("quantity"), 0));
+
+        return includePortfolio ? q.or(trade, q.neq(q.field("portfolio"), undefined)) : trade;
+    }).collect();
+    const tradeRows = feed.filter((item): item is TradeRow => item.stockKey !== undefined && Boolean(item.quantity));
+    const positions = await legacyTradePositions(context, gameId, tradeRows, seatCount);
+    const trades = tradeRows.map((item) =>
+    {
+        const { period, title, imageRoot, stockKey, quantity, debenturePayout, redemptionName } = item;
+        const position = positions.get(item._id);
+
+        return { period, title, imageRoot, stockKey, quantity,
+            playerId: item.playerId ?? position?.playerId, bargainRound: item.bargainRound ?? position?.bargainRound,
+            ...(debenturePayout !== undefined && { debenturePayout }), ...(redemptionName && { redemptionName }) };
     });
-}
-
-export interface TradeHistoryRange { from: number; before: number }
-
-// New trades carry the exact chart position in the same row as the public activity event.
-export async function tradeHistory(context: QueryContext, gameId: Id<"games">, seatCount: number,
-    start?: number, range?: TradeHistoryRange)
-{
-    const legacy = start === 0 ? [] : await legacyTradeHistory(context, gameId, seatCount, start);
-    if (start === undefined)
-    {
-        return legacy;
-    }
-
-    const recorded = await context.db.query("feed")
-        .withIndex("by_game_chart_period", (q) => range
-            ? q.eq("gameId", gameId).gte("chartPeriod", Math.max(start, range.from)).lt("chartPeriod", range.before)
-            : q.eq("gameId", gameId).gte("chartPeriod", start))
-        .collect();
-
-    return legacy.concat(recorded.flatMap((item) =>
-    {
-        const { period, title, imageRoot, stockKey, quantity, playerId, bargainRound,
-            debenturePayout, redemptionName } = item;
-
-        return stockKey !== undefined && quantity ? [{ period, title, imageRoot, stockKey, quantity,
-            playerId, bargainRound, ...(debenturePayout !== undefined && { debenturePayout }),
-            ...(redemptionName && { redemptionName }) }] : [];
-    }));
-}
-
-export async function netWorthHistory(context: QueryContext, game: Document_<"games">)
-{
-    if (game.status !== "finished")
-    {
-        return undefined;
-    }
-
-    const [summaries, feed] = await Promise.all([
-        context.db.query("periodSummaries").withIndex("by_game_period", (q) => q.eq("gameId", game._id)).collect(),
-        context.db.query("feed").withIndex("by_game_chart_period",
-            (q) => q.eq("gameId", game._id).gte("chartPeriod", 0)).collect(),
-    ]);
-
-    const portfolioHistory = summaries.flatMap(({ period, netWorth }) =>
-        netWorth ? [{ round: period + 1, netWorth }] : []);
-    const portfolioEvents = feed.flatMap((item) =>
+    const portfolioEvents = includePortfolio ? feed.flatMap((item) =>
     {
         const { _id: id, period, playerId, portfolio, stockKey, quantity, message, cashBonus } = item;
 
         return playerId && portfolio
             ? [{ id, period, playerId, ...portfolio, stockKey, quantity, message, cashBonus }] : [];
-    });
+    }) : [];
 
-    return { portfolioHistory, portfolioEvents };
+    const purchase = feed.findLast((item) => (item.quantity ?? 0) > 0);
+
+    return { trades, portfolioEvents,
+        latestPurchase: purchase && { title: purchase.title, message: purchase.message } };
+}
+
+export async function tradeHistory(context: QueryContext, gameId: Id<"games">, range: TradeHistoryRange)
+{
+    return (await chartHistory(context, gameId, range)).trades;
+}
+
+type ChartHistory = Awaited<ReturnType<typeof chartHistory>>;
+
+interface BoardHistory {
+    trades: ChartHistory["trades"];
+    latestPurchase?: ChartHistory["latestPurchase"];
+    portfolioEvents?: ChartHistory["portfolioEvents"];
+    portfolioHistory?: { round: number; netWorth: NonNullable<Document_<"periodSummaries">["netWorth"]> }[];
+    historyIncludesTrades?: true;
+}
+
+export async function boardHistory(context: QueryContext, game: Document_<"games">, seatCount: number,
+    separateSubscriptions?: boolean): Promise<BoardHistory>
+{
+    const range = currentHistoryRange(game);
+    if (game.status !== "finished")
+    {
+        const history = separateSubscriptions ? undefined : await chartHistory(context, game._id, range, seatCount);
+
+        return { trades: history?.trades ?? [], latestPurchase: history?.latestPurchase };
+    }
+
+    const [summaries, history] = await Promise.all([
+        context.db.query("periodSummaries").withIndex("by_game_period", (q) => q.eq("gameId", game._id)).collect(),
+        chartHistory(context, game._id, range, seatCount, true),
+    ]);
+    const portfolioHistory = summaries.flatMap(({ period, netWorth }) =>
+        netWorth ? [{ round: period + 1, netWorth }] : []);
+
+    return { ...history, portfolioHistory, historyIncludesTrades: true };
 }

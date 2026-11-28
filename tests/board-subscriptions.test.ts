@@ -11,9 +11,9 @@ it("keeps the trade subscription reference stable while opening and launching a 
     const gameId = "game" as Id<"games">;
     const useHistory = vi.mocked(useTradeHistory);
 
-    useBoardSubscriptions(undefined, undefined, false, 0, undefined, undefined);
-    useBoardSubscriptions(gameId, 0, true, 1, 0, 5);
-    useBoardSubscriptions(gameId, 0, false, 4, 0, 5);
+    useBoardSubscriptions(undefined, undefined, false, 0, undefined);
+    useBoardSubscriptions(gameId, 0, false, 1, 0);
+    useBoardSubscriptions(gameId, 0, true, 4, 0);
 
     const [[initialQuery], [waitingQuery, waiting], [playingQuery, playing]] = useHistory.mock.calls;
 

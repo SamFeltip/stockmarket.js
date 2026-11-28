@@ -1,9 +1,8 @@
 import { generateTvCode } from "../shared/tv-code";
-import { companyRoles } from "../shared/company-roles";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { fail, gameByCode, members, tradeHistory, netWorth, netWorthHistory, normalizeCode, revealProgress, roundInsights } from "./library";
+import { boardHistory, currentHistoryRange, fail, gameByCode, members, netWorth, normalizeCode, revealProgress, rolesByPlayer, roundInsights, tradeHistory } from "./library";
 import { publicIdentity } from "./npc/identity";
 import { spectatorHost } from "./game/hosting";
 import { launchGame } from "./launch";
@@ -136,8 +135,25 @@ export const next = mutation({
 export const trades = query({
     args: { gameId: v.id("games"), seatCount: v.number(), start: v.optional(v.number()),
         range: v.optional(v.object({ from: v.number(), before: v.number() })) },
-    handler: (context, { gameId, seatCount, start, range }) =>
-        tradeHistory(context, gameId, seatCount, start, start === 0 ? range : undefined),
+    handler: async (context, { gameId, range }) =>
+    {
+        // Older clients still send seatCount and start. The query uses only stored game data.
+        if (range)
+        {
+            const { from, before } = range;
+            if (!Number.isSafeInteger(from) || !Number.isSafeInteger(before) || from < 0 || before <= from
+              || before - from > 4)
+            {
+                fail("Trade history must cover one to four periods");
+            }
+
+            return tradeHistory(context, gameId, range);
+        }
+
+        const game = await context.db.get(gameId);
+
+        return game ? tradeHistory(context, gameId, currentHistoryRange(game)) : [];
+    },
 });
 
 // Explicit allowlist: insight cards become public only after trading closes.
@@ -153,17 +169,20 @@ export const board = query({
             return null;
         }
 
-        const seats = await members(context, game._id);
-        const catalog = await displayGameStocks(readEngine(context), game);
+        const [seats, catalog] = await Promise.all([
+            members(context, game._id),
+            displayGameStocks(readEngine(context), game),
+        ]);
         const stocks = catalog.filter((stock) => stock.display);
         const canReveal = game.status === "closed" || game.status === "special_insights";
-        const [revealed, trades, history] = await Promise.all([
+        const roles = rolesByPlayer(seats, stocks);
+        const [revealed, { latestPurchase, ...history }, feed] = await Promise.all([
             canReveal ? roundInsights(context, game) : [],
-            separateSubscriptions ? [] : tradeHistory(context, game._id, seats.length, game.tradeHistoryStart),
-            netWorthHistory(context, game),
+            boardHistory(context, game, seats.length, separateSubscriptions),
+            context.db.query("feed").withIndex("by_game", (q) => q.eq("gameId", game._id)).order("desc").take(24),
         ]);
         const reveal = canReveal ? {
-            period: game.currentPeriod, trades,
+            period: game.currentPeriod, trades: history.trades,
             prices: game.prices.map((price) => ({ stockKey: price.stockKey, value: price.value })),
             suspended: game.suspended,
             revealProgress: separateSubscriptions ? game.revealProgress : await revealProgress(context, game),
@@ -187,24 +206,19 @@ export const board = query({
             return {
                 id: seat._id, name: display.name, profileRoot: display.profileRoot, kind: display.kind,
                 tagline: display.tagline, npcPersonality: display.npcPersonality,
-                roles: stocks.flatMap((stock) => companyRoles(seats, stock.key)
-                    .filter((role) => role.playerId === seat._id)
-                    .map((role) => ({ stockKey: stock.key, role: role.role }))),
+                roles: roles.get(seat._id) ?? [],
                 cash: seat.cash, holdings: seat.holdings.filter((holding) =>
                     stocks.some((stock) => stock.key === holding.stockKey)), netWorth: netWorth(seat, game),
             };
         }));
-        const feed = await context.db.query("feed").withIndex("by_game", (q) => q.eq("gameId", game._id))
-            .order("desc").take(24);
-        const purchase = feed.find((item) => (item.quantity ?? 0) > 0) ?? await context.db.query("feed").withIndex("by_game", (q) => q.eq("gameId", game._id))
-            .filter((q) => q.gt(q.field("quantity"), 0)).order("desc").first();
-
+        // Older TVs use the latest purchase from the history they already request.
+        const purchase = latestPurchase ?? feed.find((item) => (item.quantity ?? 0) > 0);
         const viewerId = await getAuthUserId(context);
         const displayHost = spectatorHost(game, seats);
 
         return {
             canControl: Boolean(viewerId && viewerId === (displayHost ?? game.hostId) && !game.tvTokenHash),
-            reveal, trades, ...history,
+            reveal, ...history,
             latestPurchase: purchase ? { title: purchase.title, message: purchase.message } : null,
             game: { id: game._id, tradeHistoryStart: game.tradeHistoryStart, code: game.code, pack: game.pack,
                 tradingDates: publicTradingDates(game),

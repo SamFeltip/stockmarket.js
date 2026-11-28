@@ -40,6 +40,9 @@ it("keeps old chart markers when an existing game starts recording trades in the
     const mixed = await t.query(api.tv.trades, { ...history, start: 1 });
 
     expect(mixed).toEqual(await t.query(api.tv.trades, history));
+    const ranged = await t.query(api.tv.trades, { gameId, seatCount: 1, start: 0, range: { from: 0, before: 4 } });
+
+    expect(ranged).toEqual(mixed);
     expect(mixed[0]).toEqual(legacy[0]);
     expect(mixed[1]).toMatchObject({ ...trade, period: 1, bargainRound: 1, title: "bob" });
 });
@@ -62,6 +65,7 @@ it("returns all markers in order across fixed subscription ranges and keeps earl
     await insertTrade(3, "First");
     await insertTrade(4, "Second");
     await insertTrade(8, "Final");
+    await t.run((context) => context.db.patch(gameId, { currentPeriod: 8 }));
     const earlier = await t.query(api.tv.trades, first);
 
     await insertTrade(4, "Third");
@@ -72,4 +76,20 @@ it("returns all markers in order across fixed subscription ranges and keeps earl
     expect(current.map((trade) => trade.title)).toEqual(["Second", "Third"]);
     expect([...earlier, ...current, ...ending]).toEqual(await t.query(api.tv.trades, history));
     expect(ending.map((trade) => trade.title)).toEqual(["Final"]);
+});
+
+it("rejects explicit trade history ranges outside the supported page bounds", async () =>
+{
+    const { t, sam } = await setup();
+    const board = await sam.query(api.board.get, { code: "test" });
+    const history = { gameId: board.game._id, seatCount: board.players.length };
+    const invalid = [
+        { from: -1, before: 2 }, { from: 0.5, before: 2 },
+        { from: 4, before: 4 }, { from: 0, before: 5 },
+    ];
+    for (const range of invalid)
+    {
+        await expect(t.query(api.tv.trades, { ...history, range })).rejects.toThrow(
+            "Trade history must cover one to four periods");
+    }
 });

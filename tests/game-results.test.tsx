@@ -94,11 +94,15 @@ it("places trade and chance-card effects at their action or settlement time for 
         await context.db.patch(settled.player._id, { cash: settled.player.cash + 1000 });
     });
 
-    const board = await sam.query(api.board.get, { code: "test" });
-    const spectator = await t.query(api.tv.board, { code: "test" });
+    const board = await sam.query(api.board.get, { code: "test", separateSubscriptions: true });
+    const spectator = await t.query(api.tv.board, { code: "test", separateSubscriptions: true });
     const history = portfolioHistory(board);
     const buyer = board.players.find((player) => player._id === settled.player._id)!;
 
+    expect(board.historyIncludesTrades).toBe(true);
+    expect(spectator?.historyIncludesTrades).toBe(true);
+    expect(board.trades).toHaveLength(2);
+    expect(spectator?.trades).toEqual(board.trades);
     expect(spectator?.portfolioHistory).toEqual(board.portfolioHistory);
     expect(spectator?.portfolioEvents).toEqual(board.portfolioEvents);
     expect(history.boundaries.map(({ worth }) => worth[buyer._id])).toEqual([
