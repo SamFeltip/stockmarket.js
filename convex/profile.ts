@@ -150,10 +150,10 @@ export const games = query({
                 return null;
             }
 
-            const { code, status, pack = "classic" } = game;
+            const { code, status, pack = "classic", _creationTime: createdAt } = game;
             const performance = status === "waiting" ? null : await gamePerformance(context, game, seat);
 
-            return { code, status, pack, performance };
+            return { code, status, createdAt, pack, performance };
         }));
 
         return { ...seats, page: games.filter((game) => game !== null) };
@@ -192,7 +192,8 @@ export const recentStatuses = query({
         const games = await Promise.all(codes.map((code) =>
             context.db.query("games").withIndex("by_code", (q) => q.eq("code", code)).unique()));
 
-        return games.flatMap((game) => game ? [{ code: game.code, status: game.status }] : []);
+        return games.flatMap((game) => game
+            ? [{ code: game.code, status: game.status, createdAt: game._creationTime }] : []);
     },
 });
 

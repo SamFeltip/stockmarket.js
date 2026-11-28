@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import * as convexReact from "convex/react";
 import { MemoryRouter } from "react-router-dom";
 import type { Id } from "../convex/_generated/dataModel";
 import { Home } from "../src/Pages";
 import { readRecentGames, rememberRecentGame } from "../src/recent-games";
+
+vi.mock("convex/react", async (importOriginal) => ({
+    ...await importOriginal<typeof convexReact>(),
+    useQuery: vi.fn(),
+}));
 
 const userId = "current-user" as Id<"users">;
 const otherUserId = "other-user" as Id<"users">;
@@ -21,6 +27,7 @@ beforeEach(() =>
 afterEach(() =>
 {
     vi.unstubAllGlobals();
+    vi.mocked(convexReact.useQuery).mockReset();
 });
 
 it("keeps the full local history per account and updates the view when a game is reopened", () =>
@@ -45,12 +52,19 @@ it("keeps the full local history per account and updates the view when a game is
     expect(readRecentGames(otherUserId)).toEqual([]);
 });
 
-it("links to the saved player and display routes from home", () =>
+it("links to saved player and display routes and labels their creation dates on home", () =>
 {
     rememberRecentGame(userId, { code: "fourth-lobby", view: "play" });
     rememberRecentGame(userId, { code: "third-lobby", view: "play" });
     rememberRecentGame(userId, { code: "player-lobby", view: "play" });
     rememberRecentGame(userId, { code: "display-lobby", view: "spectate" });
+
+    const createdAt = Date.UTC(2026, 10, 10, 12);
+
+    vi.mocked(convexReact.useQuery).mockReturnValue([
+        { code: "player-lobby", status: "playing", createdAt },
+        { code: "display-lobby", status: "finished", createdAt },
+    ]);
 
     const home = renderToStaticMarkup(
         <MemoryRouter>
@@ -62,8 +76,8 @@ it("links to the saved player and display routes from home", () =>
     expect(home).toContain("href=\"/player\"");
     expect(home).toContain("THIRD-LOBBY");
     expect(home).not.toContain("FOURTH-LOBBY");
-    expect(home).toMatch(/href="\/games\/show\/player-lobby"[^>]*>PLAYER-LOBBY<\/a>/);
-    expect(home).toMatch(/href="\/spectate\/display-lobby"[^>]*>DISPLAY-LOBBY<\/a>/);
+    expect(home).toMatch(/href="\/games\/show\/player-lobby"[^>]*>PLAYER-LOBBY<time[^>]*>Created 10 Nov 2026<\/time><\/a>/);
+    expect(home).toMatch(/href="\/spectate\/display-lobby"[^>]*>DISPLAY-LOBBY<time[^>]*>Created 10 Nov 2026<\/time><\/a>/);
 });
 
 it("ignores malformed storage and tolerates blocked storage", () =>

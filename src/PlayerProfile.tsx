@@ -7,14 +7,14 @@ import { packIds } from "../shared/packs";
 import type { Board } from "./types";
 import { packPresentation } from "./pack-presentation";
 import { PackIcon } from "./PackIcon";
+import { RecentGameDate } from "./RecentGameDate";
 import { AchievementCollection } from "./Achievements";
 import { money } from "./shared";
 import { readRecentGames, recentGamePath, type RecentGame } from "./recent-games";
 import "./player-profile.css";
 
 type PlayerGame = FunctionReturnType<typeof api.profile.games>["page"][number];
-type GameStatus = PlayerGame["status"];
-type ProfileGame = RecentGame & { status: GameStatus };
+type ProfileGame = RecentGame & Pick<PlayerGame, "status" | "createdAt">;
 const pageSize = 8;
 const statusBatchSize = 64;
 const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 0 });
@@ -101,6 +101,7 @@ function ProfileView({ user, games, recent, stockNames, earnedRewards, loading }
                                 >
                                     <strong>{game.code.toUpperCase()}</strong>
                                     <span>{game.status === "finished" ? "Completed" : (game.status === "waiting" ? "In lobby" : "In progress")}</span>
+                                    <RecentGameDate createdAt={game.createdAt} />
                                 </Link>
                             </li>
                         ))}
@@ -186,18 +187,18 @@ export function PlayerProfile({ user }: { user: Board["user"] })
 
     const siteGames = new Map(results.map((game) => [game.code, game]));
     const visitedStatuses = new Map(statusResults.flatMap((batch) => Array.isArray(batch)
-        ? batch.map(({ code, status: gameStatus }) => [code, gameStatus] as const) : []));
+        ? batch.map((game) => [game.code, game] as const) : []));
     const visits = new Map(recent.flatMap((game) =>
     {
-        const gameStatus = siteGames.get(game.code)?.status ?? visitedStatuses.get(game.code);
+        const entry = siteGames.get(game.code) ?? visitedStatuses.get(game.code);
 
-        return gameStatus ? [[game.code, { ...game, status: gameStatus }] as const] : [];
+        return entry ? [[game.code, { ...game, status: entry.status, createdAt: entry.createdAt }] as const] : [];
     }));
-    for (const { code, status: gameStatus } of results)
+    for (const { code, status: gameStatus, createdAt } of results)
     {
         if (!visits.has(code))
         {
-            visits.set(code, { code, view: "play", status: gameStatus });
+            visits.set(code, { code, view: "play", status: gameStatus, createdAt });
         }
     }
 

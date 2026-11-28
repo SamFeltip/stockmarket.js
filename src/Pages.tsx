@@ -1,4 +1,5 @@
 import { HomeStart } from "./HomeStart";
+import { RecentGameDate } from "./RecentGameDate";
 import { readRecentGames, recentGamePath } from "./recent-games";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -10,6 +11,9 @@ export function Home({ user }: { user: Board["user"] })
 {
     const navigate = useNavigate();
     const recentGames = readRecentGames(user._id).slice(0, 3);
+    const recentDetails = useQuery(api.profile.recentStatuses, recentGames.length > 0
+        ? { codes: recentGames.map(({ code }) => code) } : "skip");
+    const creationDates = new Map(recentDetails?.map(({ code, createdAt }) => [code, createdAt]));
 
     return (
         <main className="home-page d-flex flex-column">
@@ -65,6 +69,7 @@ export function Home({ user }: { user: Board["user"] })
                                         to={recentGamePath(game)}
                                     >
                                         {game.code.toUpperCase()}
+                                        <RecentGameDate createdAt={creationDates.get(game.code)} />
                                     </Link>
                                 ))}
                             </div>

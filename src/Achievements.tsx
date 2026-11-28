@@ -32,26 +32,29 @@ export function AchievementCollection({ earned }: { earned: ReadonlySet<string> 
                 <h2 id="profile-achievements-title">Achievements</h2>
                 <p>{`${earned.size} of ${achievements.length} earned`}</p>
             </div>
-            {achievementTiers.map(({ name, rewards }) => (
+            {achievementTiers.map(({ name, rewards }, index) => (
                 <div key={name} className="achievement-tier">
-                    <h3>{name}</h3>
-                    <ul className="achievement-grid list-unstyled">
-                        {rewards.map((reward) =>
-                        {
-                            const unlocked = earned.has(reward.id);
+                    <h3 id={`achievement-tier-${index}`}>{name}</h3>
+                    {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus lets keyboard users scroll each row. */}
+                    <div className="achievement-scroll" role="region" aria-labelledby={`achievement-tier-${index}`} tabIndex={0}>
+                        <ul className="achievement-list list-unstyled">
+                            {rewards.map((reward) =>
+                            {
+                                const unlocked = earned.has(reward.id);
 
-                            return (
-                                <li key={reward.id} className={`achievement-tile${unlocked ? " achievement-tile-earned" : ""}`}>
-                                    <AchievementIcon reward={reward} />
-                                    <div>
-                                        <strong>{reward.name}</strong>
-                                        <p>{reward.description}</p>
-                                        <span className="visually-hidden">{unlocked ? "Earned" : "Locked"}</span>
-                                    </div>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                return (
+                                    <li key={reward.id} className={`achievement-tile${unlocked ? " achievement-tile-earned" : ""}`}>
+                                        <AchievementIcon reward={reward} />
+                                        <div>
+                                            <strong>{reward.name}</strong>
+                                            <p>{reward.description}</p>
+                                            <span className="visually-hidden">{unlocked ? "Earned" : "Locked"}</span>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
                 </div>
             ))}
         </section>

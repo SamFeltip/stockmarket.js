@@ -39,6 +39,10 @@ it("awards authenticated players once for a successful trade and keeps the rewar
     const { page } = await sam.query(api.profile.games, { paginationOpts: paginationOptions });
 
     expect(page.map(({ code: lobby }) => lobby)).toEqual(["second", "test"]);
+    expect(page[0].createdAt).toBe(second.game._creationTime);
+    expect(await outsider.query(api.profile.recentStatuses, { codes: ["second"] })).toEqual([
+        { code: "second", status: "playing", createdAt: second.game._creationTime },
+    ]);
     expect(page[0].performance).toMatchObject({ finalWorth: null, rank: null, trades: 1,
         stocks: [{ key: 8, purchases: 1 }] });
 });
