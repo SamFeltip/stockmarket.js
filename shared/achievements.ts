@@ -88,7 +88,7 @@ const notificationLadders = {
     npcOpponents: ["npc-only", "five-npcs"],
     humanOpponents: ["multiplayer", "five-humans"],
     bankruptcyDuration: ["bankrupt", "bankrupt-three"],
-    cashDuration: ["all-in-cash", "cash-period"],
+    cashDuration: ["cash-at-close", "cash-period"],
     minimumWorth: ["low-worth", "zero-worth"],
     classicWorth: ["classic-million", "classic-five-million"],
 };

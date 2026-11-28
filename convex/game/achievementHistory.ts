@@ -168,6 +168,15 @@ export function marketMilestones(game: Pick<Game, "pack" | "currentPeriod" | "tr
         const own = standings.find(({ playerId }) => playerId === seatId);
         if (own)
         {
+            const cashOnly = own.cashAtClose ?? (completeHistory && fullTradingRecord && own.value > 0
+              && [...positions.keys()].every((key) =>
+                  (own.stockQuotes?.find(({ stockKey }) => stockKey === key)?.after
+                    ?? summary.settled.find(({ stockKey }) => stockKey === key)?.value) === 0));
+            if (cashOnly)
+            {
+                earned.add("cash-at-close");
+            }
+
             if (own.before !== undefined)
             {
                 trackWorth(own.before);

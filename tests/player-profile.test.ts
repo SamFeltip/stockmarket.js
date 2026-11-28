@@ -61,7 +61,7 @@ it("records the engine-verified maximum and concentration for an all-in trade", 
         .withIndex("by_actor", (q) => q.eq("actorPlayerId", player._id)).first());
     const awards = await sam.query(api.profile.notifications, { gameId: game._id });
 
-    expect(trade?.achievement).toMatchObject({ maxed: true, allInStock: 8, cashOnly: false });
+    expect(trade?.achievement).toMatchObject({ maxed: true, allInStock: 8 });
     expect(awards.map(({ achievement }) => achievement)).toContain("all-in-stock");
 });
 
@@ -109,7 +109,11 @@ it("awards a completed pass period after settlement", async () =>
     await sam.mutation(api.rounds.next, { code, expectedPeriod: 0 });
     const awards = await sam.query(api.profile.notifications, { gameId: game._id });
 
-    expect(awards.map(({ achievement }) => achievement)).toEqual(expect.arrayContaining(["one-pass-period", "cash-period"]));
+    const announced = awards.map(({ achievement }) => achievement);
+
+    expect(announced).toEqual(expect.arrayContaining(["one-pass-period", "cash-period"]));
+    expect(announced).not.toContain("cash-at-close");
+    expect((await sam.query(api.profile.details, {})).earned).toContain("cash-at-close");
 });
 
 it("stores every unlock but queues only the highest new reward in each category", async () =>

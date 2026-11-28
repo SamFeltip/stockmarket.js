@@ -29,7 +29,7 @@ export const strategyRewards = [
             icon: "M3 4h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z" },
         { id: "all-in-stock", name: "All In", description: "Have your entire net worth invested in one stock.",
             icon: "M12 3a9 9 0 1 1-9 9h9zM12 3v9h9m-18 0 9-9" },
-        { id: "all-in-cash", name: "Cash Position", description: "Take a turn with your entire net worth in cash.",
+        { id: "cash-at-close", name: "Cash Position", description: "Finish a trading period with your entire net worth in cash.",
             icon: "M3 5h18v14H3zm3 4h1m10 6h1m-3-3a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" },
         { id: "rights-unowned", name: "Outside Rights", description: "Open a Rights Issue for a stock you don't own.",
             icon: "M4 3h10v16H4zm3 5h4m6 2h4m-2-2v4M7 14h3" },

@@ -32,11 +32,6 @@ export function positionStrategies(earned: Set<Milestone>, game: Game, actions: 
             earned.add("all-in-stock");
         }
 
-        if (achievement?.cashOnly)
-        {
-            earned.add("all-in-cash");
-        }
-
         if (achievement?.roleLeaders?.includes(seat._id))
         {
             earned.add("no-title-lead");

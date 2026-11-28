@@ -8,7 +8,12 @@ import { mutation, query, type MutationCtx as MutationContext, type QueryCtx as 
 import type { Doc as Document_, Id } from "./_generated/dataModel";
 import { currentUser, fail } from "./library";
 import { readEngine } from "./engine";
+import { marketMilestones } from "./game/achievementHistory";
 import { gamePerformance, loadGameHistory } from "./game/playerPerformance";
+
+const activeAchievements = new Set(achievements.map(({ id }) => id));
+// Older profile snapshots used the turn-based Cash Position award.
+const achievementVersion = 2;
 
 async function storeAwards(context: MutationContext, gameId: Id<"games">, userId: Id<"users">,
     earned: readonly string[], known: ReadonlySet<string>)
@@ -25,7 +30,7 @@ async function earnedIds(context: QueryContext, userId: Id<"users">)
     const recorded = await context.db.query("playerAchievements")
         .withIndex("by_user", (q) => q.eq("userId", userId)).collect();
 
-    return new Set(recorded.map(({ achievement }) => achievement));
+    return new Set(recorded.map(({ achievement }) => achievement).filter((id) => activeAchievements.has(id)));
 }
 
 export async function awardSingleAchievement(context: MutationContext, gameId: Id<"games">,
@@ -89,7 +94,9 @@ export async function awardGameAchievements(context: MutationContext, gameId: Id
 
         if (performance.finalWorth !== null)
         {
-            await context.db.insert("playerGameProfiles", { ...performance, playerId: seat._id, finalWorth: performance.finalWorth });
+            await context.db.insert("playerGameProfiles", {
+                ...performance, playerId: seat._id, finalWorth: performance.finalWorth, achievementVersion,
+            });
         }
     }));
 }
@@ -106,7 +113,19 @@ async function profilePerformance(context: QueryContext, game: Document_<"games"
         const cached = await context.db.query("playerGameProfiles").withIndex("by_player", (q) => q.eq("playerId", seat._id)).unique();
         if (cached)
         {
-            const { finalWorth, rank, trades, stocks, earned } = cached;
+            const { finalWorth, rank, trades, stocks } = cached;
+            const earned = cached.earned.filter((id) => activeAchievements.has(id));
+            if (cached.achievementVersion !== achievementVersion)
+            {
+                const [actions, periods] = await Promise.all([
+                    context.db.query("gameActions").withIndex("by_actor", (q) => q.eq("actorPlayerId", seat._id)).collect(),
+                    context.db.query("periodSummaries").withIndex("by_game_period", (q) => q.eq("gameId", game._id)).collect(),
+                ]);
+                if (marketMilestones(game, seat._id, actions, periods, [], finalWorth).has("cash-at-close"))
+                {
+                    earned.push("cash-at-close");
+                }
+            }
 
             return { finalWorth, rank, trades, stocks, earned };
         }
@@ -155,7 +174,9 @@ export const details = query({
         const stockNames = [...classic, ...tech].filter(({ display }) => display)
             .map(({ key, name }) => ({ key, name }));
 
-        return { stockNames, earned: earned.map(({ achievement }) => achievement) };
+        const currentAwards = earned.map(({ achievement }) => achievement).filter((id) => activeAchievements.has(id));
+
+        return { stockNames, earned: currentAwards };
     },
 });
 
@@ -201,7 +222,8 @@ export const notifications = query({
         const awards = await context.db.query("playerAchievements").withIndex("by_user_game_seen", (q) =>
             q.eq("userId", user._id).eq("gameId", gameId).eq("seen", false)).collect();
 
-        return awards.map(({ _id, achievement }) => ({ id: _id, achievement }));
+        return awards.filter(({ achievement }) => activeAchievements.has(achievement))
+            .map(({ _id, achievement }) => ({ id: _id, achievement }));
     },
 });
 

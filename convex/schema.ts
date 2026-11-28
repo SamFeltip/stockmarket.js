@@ -42,7 +42,7 @@ export default defineSchema({
     }).index("by_user", ["userId"]).index("by_user_game_seen", ["userId", "gameId", "seen"])
         .index("by_user_achievement", ["userId", "achievement"]),
     playerGameProfiles: defineTable({
-        playerId: v.id("players"), finalWorth: v.number(), rank: v.union(v.number(), v.null()), trades: v.number(),
+        playerId: v.id("players"), achievementVersion: v.optional(v.number()), finalWorth: v.number(), rank: v.union(v.number(), v.null()), trades: v.number(),
         stocks: v.array(v.object({ key: v.number(), purchases: v.number() })), earned: v.array(v.string()),
     }).index("by_player", ["playerId"]),
     stocks: defineTable(stockFields).index("by_key", ["key"]),
@@ -117,7 +117,7 @@ export default defineSchema({
         achievementForecasts: v.optional(v.array(v.object({ playerId: v.id("players"), down: v.array(v.number()), bankrupt: v.array(v.number()) }))),
         unsuspended: v.optional(pricesValidator),
         netWorth: v.optional(v.array(v.object({ playerId: v.id("players"), value: v.number(),
-            before: v.optional(v.number()), cashChange: v.optional(v.number()),
+            before: v.optional(v.number()), cashChange: v.optional(v.number()), cashAtClose: v.optional(v.boolean()),
             stockValues: v.optional(v.array(v.number())),
             stockQuotes: v.optional(v.array(v.object({
                 stockKey: v.number(), before: v.number(), after: v.number(),

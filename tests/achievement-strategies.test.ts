@@ -81,7 +81,7 @@ it("checks continuous position caps, Max evidence, final pass, price highs and l
 {
     const actions = [
         { ...trade(player, "buy"), achievement: { maxed: true } },
-        { ...trade(player, "sell"), achievement: { maxed: true, cashOnly: true } },
+        { ...trade(player, "sell"), achievement: { maxed: true } },
         trade(player, "pass"),
         trade(player, "pass", 0, 1), trade(player, "pass", 0, 1), trade(player, "pass", 0, 1),
     ];
@@ -92,7 +92,7 @@ it("checks continuous position caps, Max evidence, final pass, price highs and l
         [seat, { ...seat, _id: rival }], 65_000, 1);
 
     expect([...earned]).toEqual(expect.arrayContaining([
-        "only-max", "coasting", "all-in-cash", "small-positions", "win-stock-8",
+        "only-max", "coasting", "small-positions", "win-stock-8",
         "all-lows", "all-highs", "always-up", "win-by-thousand",
     ]));
 });
