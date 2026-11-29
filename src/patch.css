@@ -26,7 +26,14 @@ html, body, main:has(> #game-grid) { background-color: var(--bs-body-bg, #0f2c12
 .home-profile { flex-shrink: 0; min-width: 0; max-width: 100%; align-self: flex-start; }
 .home-profile img { flex-shrink: 0; object-fit: cover; }
 .home-profile span { min-width: 0; overflow-wrap: anywhere; }
-.home-card { width: 100%; max-width: 40rem; min-width: 0; flex-shrink: 0; margin-block: auto; }
+.home-card {
+    width: 100%;
+    max-width: 40rem;
+    min-width: 0;
+    flex-shrink: 0;
+    /* Keep the actions in place when recent games extend the card below them. */
+    margin-block-start: max(0px, calc((100dvh - 31rem) / 2));
+}
 .home-card #stockmarket-header { font-size: clamp(1.6rem, 6vw, 2rem); margin-bottom: 0; }
 #home-screen { grid-template-columns: minmax(0, 1fr); }
 #home-screen > * { min-width: 0; }
@@ -43,13 +50,26 @@ html, body, main:has(> #game-grid) { background-color: var(--bs-body-bg, #0f2c12
 .home-recent-games .btn:last-child { margin-inline-end: auto; }
 .home-join, .home-start { padding: clamp(0.75rem, 3vw, 1.5rem); }
 .home-join-actions > .btn { flex: 1; min-width: 0; padding-inline: 0.5rem; }
+.home-avatar-placeholder { width: 64px; height: 64px; }
+.home-name-placeholder { width: 5.5rem; height: 1rem; }
+.home-loading :is(.home-avatar-placeholder, .home-name-placeholder) { background-color: #55714d; }
+.home-loading :is(.home-join input, .home-join-actions .btn, .home-start) {
+    background-color: #55714d;
+    border-color: transparent;
+    color: transparent;
+}
+.home-loading .home-join input::placeholder { color: transparent; }
+.home-loading .home-start > * { visibility: hidden; }
 .lobby-page { min-height: 100vh; }
 .lobby-card { max-width: 40rem; }
 .lobby-actions { grid-template-columns: 1fr 1fr; }
 @media (max-width: 575px) { .lobby-actions .btn { font-size: 1.1rem; padding-inline: 0.5rem; } }
 .lobby-hint { color: #c6d7c3; font-size: 1rem; line-height: 1.5; }
 h2.primary { overflow-wrap: anywhere; }
-@media (min-width: 768px) { #home-screen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) {
+    #home-screen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home-card { margin-block-start: max(0px, calc((100dvh - 23rem) / 2)); }
+}
 .auth-page { min-width: 0; }
 .avatar-picker {
     display: flex;

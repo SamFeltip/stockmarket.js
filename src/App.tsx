@@ -56,9 +56,10 @@ function Logout()
 function ProtectedRoutes()
 {
     const user = useQuery(api.users.me);
+    const { pathname } = useLocation();
     if (!user)
     {
-        return <Loading />;
+        return pathname === "/" ? <Home /> : <Loading />;
     }
 
     return (
@@ -83,7 +84,7 @@ export function App()
     const location = useLocation();
     if (isLoading)
     {
-        return <Loading />;
+        return location.pathname === "/" ? <Home /> : <Loading />;
     }
 
     return (

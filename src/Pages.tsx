@@ -7,27 +7,35 @@ import { api } from "../convex/_generated/api";
 import { Alert, Loading, useAction, formText } from "./shared";
 import type { Board } from "./types";
 
-export function Home({ user }: { user: Board["user"] })
+export function Home({ user }: { user?: Board["user"] })
 {
     const navigate = useNavigate();
-    const recentGames = readRecentGames(user._id).slice(0, 3);
+    const recentGames = user ? readRecentGames(user._id).slice(0, 3) : [];
     const recentDetails = useQuery(api.profile.recentStatuses, recentGames.length > 0
         ? { codes: recentGames.map(({ code }) => code) } : "skip");
     const creationDates = new Map(recentDetails?.map(({ code, createdAt }) => [code, createdAt]));
 
     return (
-        <main className="home-page d-flex flex-column">
+        <main className={`home-page d-flex flex-column${user ? "" : " home-loading"}`}>
+            {!user && <span className="visually-hidden" role="status">Loading home page…</span>}
             <div className="home-profile">
-                <Link to="/player" aria-label={`Player profile for ${user.name}`} className="d-flex flex-row align-items-center gap-2 text-decoration-none">
-                    <img height={64} width={64} className="rounded-circle" src={user.profileRoot} alt="" />
-                    <span className="text-white text-capitalize">{user.name}</span>
-                </Link>
+                {user ? (
+                    <Link to="/player" aria-label={`Player profile for ${user.name}`} className="d-flex flex-row align-items-center gap-2 text-decoration-none">
+                        <img height={64} width={64} className="rounded-circle" src={user.profileRoot} alt="" />
+                        <span className="text-white text-capitalize">{user.name}</span>
+                    </Link>
+                ) : (
+                    <div className="d-flex align-items-center gap-2" aria-hidden="true">
+                        <span className="home-avatar-placeholder rounded-circle" />
+                        <span className="home-name-placeholder rounded" />
+                    </div>
+                )}
             </div>
             <div className="home-card container-fluid rounded d-flex justify-content-center card card-green">
                 <header className="card-header text-center">
                     <h1 id="stockmarket-header">Stockmarket!</h1>
                 </header>
-                <div id="home-screen" className="card-body d-grid gap-3">
+                <div id="home-screen" className="card-body d-grid gap-3" inert={!user}>
                     <form
                         className="home-join bg-dark rounded text-center"
                         onSubmit={(event) =>
