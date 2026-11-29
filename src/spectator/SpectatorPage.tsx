@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import type { ReactNode } from "react";
 import { AchievementNotifications } from "../Achievements";
 import { SpectatorHeader } from "../SpectatorHeader";
 import { RightsIssue } from "../RightsIssue";
@@ -124,7 +125,7 @@ export function SpectatorScreen({ board }: { board: Board })
     );
 }
 
-export default function SpectatorPage()
+export default function SpectatorPage({ loadingFallback }: { loadingFallback?: ReactNode })
 {
     const { code = "" } = useParams();
     const { isAuthenticated, isLoading } = useConvexAuth();
@@ -149,6 +150,11 @@ export default function SpectatorPage()
     let screen;
     if (board === undefined || loading)
     {
+        if (loadingFallback)
+        {
+            return loadingFallback;
+        }
+
         screen = (
             <main className="center">
                 <h1>Loading game…</h1>

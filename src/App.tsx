@@ -2,7 +2,7 @@ import { Component, lazy, Suspense, useEffect } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, matchPath, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "../convex/_generated/api";
 import { AuthPage } from "./AuthPage";
 import { Home, GameList, Users, CatalogEditor } from "./Pages";
@@ -10,6 +10,7 @@ import { PlayerProfile } from "./PlayerProfile";
 import { CreateGame } from "./CreateGame";
 import { friendlyError } from "./errors";
 import { Loading } from "./shared";
+import type { Board } from "./types";
 
 const SpectatorPage = lazy(async () => import("./spectator/SpectatorPage"));
 const GamePage = lazy(async () => ({ default: (await import("./GamePage")).GamePage }));
@@ -53,22 +54,19 @@ function Logout()
     return <Loading />;
 }
 
-function ProtectedRoutes()
+function ProtectedRoutes({ user, loading }: { user?: Board["user"]; loading: ReactNode })
 {
-    const user = useQuery(api.users.me);
-    const { pathname } = useLocation();
     if (!user)
     {
-        return pathname === "/" ? <Home /> : <Loading />;
+        return loading;
     }
 
     return (
         <Routes>
-            <Route path="/" element={<Home user={user} />} />
             <Route path="/player" element={<PlayerProfile user={user} />} />
             <Route path="/games" element={<GameList />} />
             <Route path="/games/new" element={<CreateGame />} />
-            <Route path="/games/show/:code" element={<Suspense fallback={<Loading />}><GamePage /></Suspense>} />
+            <Route path="/games/show/:code" element={<Suspense fallback={loading}><GamePage loadingFallback={loading} /></Suspense>} />
             <Route path="/users" element={<Users />} />
             <Route path="/users/show/:id" element={<Users single />} />
             <Route path="/insights" element={<CatalogEditor />} />
@@ -78,29 +76,49 @@ function ProtectedRoutes()
     );
 }
 
-export function App()
+function AppRoutes()
 {
     const { isAuthenticated, isLoading } = useConvexAuth();
     const location = useLocation();
+    const { pathname } = location;
+    const spectator = matchPath("/spectate/:code", pathname);
+    const lobbyCode = location.state === "home-lobby"
+        ? spectator?.params.code ?? matchPath("/games/show/:code", pathname)?.params.code
+        : undefined;
+    const user = useQuery(api.users.me, isAuthenticated && (!spectator || lobbyCode) ? {} : "skip");
+    const lobbyLoading = lobbyCode
+        ? <Home user={user} pending={{ code: lobbyCode, intent: spectator ? "spectate" : "join" }} />
+        : undefined;
+    const loading = lobbyLoading ?? <Loading />;
+    if (pathname === "/" && (isLoading || isAuthenticated))
+    {
+        return <Home user={user} />;
+    }
+
     if (isLoading)
     {
-        return location.pathname === "/" ? <Home /> : <Loading />;
+        return loading;
     }
 
     return (
-        <Boundary key={location.key}>
-            <Routes>
-                <Route path="/spectate/:code" element={<Suspense fallback={<Loading />}><SpectatorPage /></Suspense>} />
-                <Route
-                    path="*"
-                    element={isAuthenticated ? <ProtectedRoutes /> : (
-                        <Routes>
-                            <Route path="/signup" element={<AuthPage signup />} />
-                            <Route path="*" element={<AuthPage />} />
-                        </Routes>
-                    )}
-                />
-            </Routes>
-        </Boundary>
+        <Routes>
+            <Route path="/spectate/:code" element={<Suspense fallback={loading}><SpectatorPage loadingFallback={lobbyLoading} /></Suspense>} />
+            <Route
+                path="*"
+                element={isAuthenticated ? <ProtectedRoutes user={user} loading={loading} /> : (
+                    <Routes>
+                        <Route path="/signup" element={<AuthPage signup />} />
+                        <Route path="*" element={<AuthPage />} />
+                    </Routes>
+                )}
+            />
+        </Routes>
     );
+}
+
+export function App()
+{
+    const { key } = useLocation();
+
+    return <Boundary key={key}><AppRoutes /></Boundary>;
 }

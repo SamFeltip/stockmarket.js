@@ -3,6 +3,7 @@ import { PackControl } from "./PackControl";
 import { GameLengthControl } from "./GameLengthControl";
 import { maximumPlayers, minimumPlayers } from "../shared/rules";
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../convex/_generated/api";
@@ -96,7 +97,7 @@ export function Waiting({ board }: { board: Board })
     );
 }
 
-function ConnectedGame({ code }: { code: string })
+function ConnectedGame({ code, loadingFallback }: { code: string; loadingFallback: ReactNode })
 {
     const live = useQuery(api.board.get, { code, separateSubscriptions: true });
     const { cursor, trades, loading } = useBoardSubscriptions(live?.game._id, live?.game.currentPeriod,
@@ -107,7 +108,7 @@ function ConnectedGame({ code }: { code: string })
 
     if (!live || loading)
     {
-        return <Loading />;
+        return loadingFallback;
     }
 
     const board = { ...live, trades: trades ?? live.trades,
@@ -127,7 +128,7 @@ function ConnectedGame({ code }: { code: string })
     );
 }
 
-export function GamePage()
+export function GamePage({ loadingFallback = <Loading /> }: { loadingFallback?: ReactNode })
 {
     const { code = "" } = useParams();
     const join = useMutation(api.games.join);
@@ -164,5 +165,5 @@ export function GamePage()
         return <JoinError error={error} code={code} />;
     }
 
-    return joined === code ? <ConnectedGame code={code} /> : <Loading />;
+    return joined === code ? <ConnectedGame code={code} loadingFallback={loadingFallback} /> : loadingFallback;
 }

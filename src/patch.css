@@ -50,16 +50,13 @@ html, body, main:has(> #game-grid) { background-color: var(--bs-body-bg, #0f2c12
 .home-recent-games .btn:last-child { margin-inline-end: auto; }
 .home-join, .home-start { padding: clamp(0.75rem, 3vw, 1.5rem); }
 .home-join-actions > .btn { flex: 1; min-width: 0; padding-inline: 0.5rem; }
+.home-lobby-spinner { position: absolute; inset: 0; margin: auto; }
 .home-avatar-placeholder { width: 64px; height: 64px; }
 .home-name-placeholder { width: 5.5rem; height: 1rem; }
-.home-loading :is(.home-avatar-placeholder, .home-name-placeholder) { background-color: #55714d; }
-.home-loading :is(.home-join input, .home-join-actions .btn, .home-start) {
+.home-recent-placeholder { flex: 0 1 9rem; height: 3.75rem; }
+:is(.home-avatar-placeholder, .home-name-placeholder, .home-recent-placeholder) {
     background-color: #55714d;
-    border-color: transparent;
-    color: transparent;
 }
-.home-loading .home-join input::placeholder { color: transparent; }
-.home-loading .home-start > * { visibility: hidden; }
 .lobby-page { min-height: 100vh; }
 .lobby-card { max-width: 40rem; }
 .lobby-actions { grid-template-columns: 1fr 1fr; }

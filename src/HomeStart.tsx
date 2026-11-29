@@ -13,7 +13,7 @@ export function HomeStart({ busy, disabled, onCreate }: { busy?: boolean; disabl
             <span>{busy ? "Creating game…" : "Create game"}</span>
         </button>
     ) : (
-        <Link to="/games/new" className={className}>
+        <Link to="/games/new" className={className} inert={disabled}>
             {icon}
             <span>Start game</span>
         </Link>

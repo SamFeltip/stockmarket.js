@@ -7,7 +7,9 @@ import { api } from "../convex/_generated/api";
 import { Alert, Loading, useAction, formText } from "./shared";
 import type { Board } from "./types";
 
-export function Home({ user }: { user?: Board["user"] })
+interface LobbyRequest { code: string; intent: "join" | "spectate" }
+
+export function Home({ user, pending }: { user?: Board["user"]; pending?: LobbyRequest })
 {
     const navigate = useNavigate();
     const recentGames = user ? readRecentGames(user._id).slice(0, 3) : [];
@@ -16,8 +18,11 @@ export function Home({ user }: { user?: Board["user"] })
     const creationDates = new Map(recentDetails?.map(({ code, createdAt }) => [code, createdAt]));
 
     return (
-        <main className={`home-page d-flex flex-column${user ? "" : " home-loading"}`}>
-            {!user && <span className="visually-hidden" role="status">Loading home page…</span>}
+        <main className="home-page d-flex flex-column">
+            <span className="visually-hidden" role="status">
+                {pending ? (pending.intent === "spectate" ? "Opening spectator view…" : "Joining game…")
+                    : (user ? "" : "Loading home page…")}
+            </span>
             <div className="home-profile">
                 {user ? (
                     <Link to="/player" aria-label={`Player profile for ${user.name}`} className="d-flex flex-row align-items-center gap-2 text-decoration-none">
@@ -35,18 +40,23 @@ export function Home({ user }: { user?: Board["user"] })
                 <header className="card-header text-center">
                     <h1 id="stockmarket-header">Stockmarket!</h1>
                 </header>
-                <div id="home-screen" className="card-body d-grid gap-3" inert={!user}>
+                <div id="home-screen" className="card-body d-grid gap-3">
                     <form
                         className="home-join bg-dark rounded text-center"
                         onSubmit={(event) =>
                         {
                             event.preventDefault();
+
+                            if (pending)
+                            {
+                                return;
+                            }
+
                             const form = new FormData(event.currentTarget, (event.nativeEvent).submitter);
                             const code = formText(form, "game").trim().toLowerCase();
-
                             const path = form.get("intent") === "spectate" ? "/spectate" : "/games/show";
 
-                            void navigate(`${path}/${encodeURIComponent(code)}`);
+                            void navigate(`${path}/${encodeURIComponent(code)}`, { state: "home-lobby" });
                         }}
                     >
                         <h3>Join game</h3>
@@ -54,33 +64,65 @@ export function Home({ user }: { user?: Board["user"] })
                             className="text-center form-control mb-3"
                             type="text"
                             name="game"
+                            defaultValue={pending?.code}
                             placeholder="Lobby number"
                             aria-label="Lobby number"
+                            readOnly={Boolean(pending)}
                             maxLength={32}
                             pattern="[a-zA-Z0-9_\-]+"
                             required
                         />
                         <div className="home-join-actions d-flex justify-content-center gap-2">
-                            <button type="submit" className="btn btn-primary">Join</button>
-                            <button type="submit" name="intent" value="spectate" className="btn btn-outline-light">Spectate</button>
+                            <button
+                                type="submit"
+                                className="btn btn-primary position-relative"
+                                disabled={Boolean(pending)}
+                                aria-busy={pending?.intent === "join"}
+                            >
+                                <span className={pending?.intent === "join" ? "opacity-0" : undefined}>Join</span>
+                                {pending?.intent === "join" && (
+                                    <span className="home-lobby-spinner spinner-border spinner-border-sm" aria-hidden="true" />
+                                )}
+                            </button>
+                            <button
+                                type="submit"
+                                name="intent"
+                                value="spectate"
+                                className="btn btn-outline-light position-relative"
+                                disabled={Boolean(pending)}
+                                aria-busy={pending?.intent === "spectate"}
+                            >
+                                <span className={pending?.intent === "spectate" ? "opacity-0" : undefined}>Spectate</span>
+                                {pending?.intent === "spectate" && (
+                                    <span className="home-lobby-spinner spinner-border spinner-border-sm" aria-hidden="true" />
+                                )}
+                            </button>
                         </div>
                     </form>
-                    <HomeStart />
-                    {recentGames.length > 0 && (
+                    <HomeStart disabled={!user || Boolean(pending)} />
+                    {(!user || recentGames.length > 0) && (
                         <section className="home-recent text-center" aria-labelledby="recent-games-heading">
                             <h3 id="recent-games-heading">Recent games</h3>
-                            <div className="home-recent-games">
-                                {recentGames.map((game) => (
-                                    <Link
-                                        key={game.code}
-                                        className="btn btn-outline-light text-break"
-                                        to={recentGamePath(game)}
-                                    >
-                                        {game.code.toUpperCase()}
-                                        <RecentGameDate createdAt={creationDates.get(game.code)} />
-                                    </Link>
-                                ))}
-                            </div>
+                            {user ? (
+                                <div className="home-recent-games">
+                                    {recentGames.map((game) => (
+                                        <Link
+                                            key={game.code}
+                                            className="btn btn-outline-light text-break"
+                                            to={recentGamePath(game)}
+                                        >
+                                            {game.code.toUpperCase()}
+                                            <RecentGameDate createdAt={creationDates.get(game.code)} />
+                                        </Link>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="home-recent-games justify-content-center" aria-hidden="true">
+                                    <span className="home-recent-placeholder rounded" />
+                                    <span className="home-recent-placeholder rounded" />
+                                    <span className="home-recent-placeholder rounded" />
+                                </div>
+                            )}
                         </section>
                     )}
                 </div>
