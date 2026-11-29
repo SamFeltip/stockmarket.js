@@ -128,7 +128,9 @@ function ConnectedGame({ code, loadingFallback }: { code: string; loadingFallbac
     );
 }
 
-export function GamePage({ loadingFallback = <Loading /> }: { loadingFallback?: ReactNode })
+export function GamePage({ loadingFallback = <Loading />, alreadyJoined = false }: {
+    loadingFallback?: ReactNode; alreadyJoined?: boolean;
+})
 {
     const { code = "" } = useParams();
     const join = useMutation(api.games.join);
@@ -137,6 +139,11 @@ export function GamePage({ loadingFallback = <Loading /> }: { loadingFallback?: 
 
     useEffect(() =>
     {
+        if (alreadyJoined)
+        {
+            return;
+        }
+
         let cancelled = false;
 
         void join({ code }).then(() =>
@@ -158,12 +165,14 @@ export function GamePage({ loadingFallback = <Loading /> }: { loadingFallback?: 
         {
             cancelled = true;
         };
-    }, [code, join]);
+    }, [alreadyJoined, code, join]);
 
     if (error)
     {
         return <JoinError error={error} code={code} />;
     }
 
-    return joined === code ? <ConnectedGame code={code} loadingFallback={loadingFallback} /> : loadingFallback;
+    return alreadyJoined || joined === code
+        ? <ConnectedGame code={code} loadingFallback={loadingFallback} />
+        : loadingFallback;
 }

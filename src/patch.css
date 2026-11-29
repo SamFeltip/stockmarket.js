@@ -50,7 +50,8 @@ html, body, main:has(> #game-grid) { background-color: var(--bs-body-bg, #0f2c12
 .home-recent-games .btn:last-child { margin-inline-end: auto; }
 .home-join, .home-start { padding: clamp(0.75rem, 3vw, 1.5rem); }
 .home-join-actions > .btn { flex: 1; min-width: 0; padding-inline: 0.5rem; }
-.home-lobby-spinner { position: absolute; inset: 0; margin: auto; }
+.lobby-submit-spinner { position: absolute; inset: 0; margin: auto; }
+.create-game-form button[type="submit"] > span:first-child { font: inherit; letter-spacing: inherit; }
 .home-avatar-placeholder { width: 64px; height: 64px; }
 .home-name-placeholder { width: 5.5rem; height: 1rem; }
 .home-recent-placeholder { flex: 0 1 9rem; height: 3.75rem; }

@@ -81,7 +81,7 @@ export function Home({ user, pending }: { user?: Board["user"]; pending?: LobbyR
                             >
                                 <span className={pending?.intent === "join" ? "opacity-0" : undefined}>Join</span>
                                 {pending?.intent === "join" && (
-                                    <span className="home-lobby-spinner spinner-border spinner-border-sm" aria-hidden="true" />
+                                    <span className="lobby-submit-spinner spinner-border spinner-border-sm" aria-hidden="true" />
                                 )}
                             </button>
                             <button
@@ -94,7 +94,7 @@ export function Home({ user, pending }: { user?: Board["user"]; pending?: LobbyR
                             >
                                 <span className={pending?.intent === "spectate" ? "opacity-0" : undefined}>Spectate</span>
                                 {pending?.intent === "spectate" && (
-                                    <span className="home-lobby-spinner spinner-border spinner-border-sm" aria-hidden="true" />
+                                    <span className="lobby-submit-spinner spinner-border spinner-border-sm" aria-hidden="true" />
                                 )}
                             </button>
                         </div>
