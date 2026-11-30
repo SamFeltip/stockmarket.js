@@ -2,8 +2,10 @@ import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { GameResults } from "../src/GameResults";
+import { Portfolio } from "../src/Portfolio";
 import { api } from "../convex/_generated/api";
 import { portfolioHistory } from "../src/portfolio-history";
+import { chartRoundCount } from "../src/price-history";
 import { stockHistory } from "../src/stock-history";
 import { cashStockKey, chanceStockKey } from "../shared/chance-cards";
 import { setup, skipDealtSuspensions } from "./game-setup";
@@ -46,11 +48,18 @@ it("shows ranked players, historical net worth and stock chart selectors", async
 
 it("places trade and chance-card effects at their action or settlement time for players and spectators", async () =>
 {
-    const { t, sam, clients } = await setup();
+    const { t, sam, clients, outsider } = await setup();
 
     await sam.mutation(api.games.start, { code: "test" });
 
     const initial = await sam.query(api.board.get, { code: "test" });
+    const initialHistory = await sam.query(api.board.livePortfolioHistory, { code: "test" });
+    const opening = portfolioHistory({ ...initial, ...initialHistory });
+
+    expect(opening.rows.map(({ round }) => round)).toEqual([0]);
+    expect(opening.axisRounds).toBe(chartRoundCount(initial.game));
+    await expect(outsider.query(api.board.livePortfolioHistory, { code: "test" })).rejects.toThrow("Join this game first");
+
     const loan = await t.run(async (context) =>
     {
         const insights = await context.db.query("playerInsights").withIndex("by_game_period",
@@ -74,6 +83,16 @@ it("places trade and chance-card effects at their action or settlement time for 
         if (turn === 4)
         {
             await sam.mutation(api.trading.activateGovernmentLoan, { ...action, insightId: loan });
+            const playing = await sam.query(api.board.get, { code: "test", separateSubscriptions: true });
+            const activity = await sam.query(api.board.livePortfolioHistory, { code: "test" });
+            const live = portfolioHistory({ ...playing, ...activity });
+
+            expect(live.axisRounds).toBe(opening.axisRounds);
+            expect(live.boundaries.map(({ round }) => round)).toEqual([0]);
+            expect(live.rows.at(-1)).toMatchObject({
+                round: 0.6 * 5 / 14, worth: { [playing.player._id]: 70_000 },
+            });
+            expect(live.markers).toContainEqual(expect.objectContaining({ label: "Government Loan" }));
         }
         else
         {
@@ -87,6 +106,18 @@ it("places trade and chance-card effects at their action or settlement time for 
     await skipDealtSuspensions(sam, "test");
     await sam.mutation(api.rounds.next, { code: "test", expectedPeriod: 0 });
     const settled = await sam.query(api.board.get, { code: "test" });
+    const settledHistory = await sam.query(api.board.livePortfolioHistory, { code: "test" });
+    const liveBoard = { ...settled, ...settledHistory };
+    const nextPeriod = portfolioHistory(liveBoard);
+    const otherPlayer = settled.players[1];
+    const portfolio = renderToStaticMarkup(<Portfolio board={liveBoard} player={otherPlayer} />);
+
+    expect(nextPeriod.axisRounds).toBe(opening.axisRounds);
+    expect(nextPeriod.boundaries.map(({ round }) => round)).toEqual([0, 1]);
+    expect(nextPeriod.rows.at(-1)?.round).toBe(1);
+    expect(portfolio).toMatch(/>Portfolio<.*>Net Worth Over Time<.*>Net Worth</);
+    expect(portfolio).toContain(`<th scope="col">${otherPlayer.name}</th>`);
+    expect(portfolio).not.toContain(`<th scope="col">${settled.players[0].name}</th>`);
 
     await t.run(async (context) =>
     {

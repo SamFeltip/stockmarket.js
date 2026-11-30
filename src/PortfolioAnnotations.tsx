@@ -9,7 +9,7 @@ const markerColours = { buy: "#198754", sell: "#c5283d", card: "#886111" };
 export function PortfolioAnnotations({ players, selectedId, markers, showPlayerNames, onTooltip, onSelectPlayer }: {
     players: Player[]; selectedId: string | null; markers: PortfolioMarker[];
     showPlayerNames: boolean;
-    onTooltip: (tooltip: PortfolioActivity | null) => void; onSelectPlayer: (id: string) => void;
+    onTooltip: (tooltip: PortfolioActivity | null) => void; onSelectPlayer?: (id: string) => void;
 })
 {
     const avatarClip = useId();
@@ -23,7 +23,7 @@ export function PortfolioAnnotations({ players, selectedId, markers, showPlayerN
 
     const end = plot.x + plot.width;
     const spacing = Math.min(15, plot.height / Math.max(players.length, 1));
-    const labels = players.flatMap((player) =>
+    const labels = (onSelectPlayer ? players : []).flatMap((player) =>
     {
         const y = scaleY(player.netWorth);
 
@@ -107,13 +107,13 @@ export function PortfolioAnnotations({ players, selectedId, markers, showPlayerN
                         className="portfolio-player-label"
                         aria-label={`Select ${player.name}`}
                         aria-pressed={player._id === selectedId}
-                        onClick={() => onSelectPlayer(player._id)}
+                        onClick={() => onSelectPlayer?.(player._id)}
                         onKeyDown={(event) =>
                         {
                             if (event.key === "Enter" || event.key === " ")
                             {
                                 event.preventDefault();
-                                onSelectPlayer(player._id);
+                                onSelectPlayer?.(player._id);
                             }
                         }}
                     >

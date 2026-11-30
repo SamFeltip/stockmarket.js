@@ -1,7 +1,7 @@
 import { debentureClaims } from "./game/debenture";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
-import { boardHistory, member, members, netWorth, revealProgress, rolesByPlayer, roundInsights } from "./library";
+import { boardHistory, member, members, netWorth, portfolioChartHistory, revealProgress, rolesByPlayer, roundInsights } from "./library";
 
 import { phoneHost, spectatorHost } from "./game/hosting";
 import { publicIdentity } from "./npc/identity";
@@ -73,5 +73,15 @@ export const get = query({
             // Opponents' private insights never cross the wire while trading is open.
             insights,
         };
+    },
+});
+
+export const livePortfolioHistory = query({
+    args: { code: v.string() },
+    handler: async (context, { code }) =>
+    {
+        const { game, seats } = await member(context, code);
+
+        return game.status === "playing" ? portfolioChartHistory(context, game, seats?.length) : null;
     },
 });

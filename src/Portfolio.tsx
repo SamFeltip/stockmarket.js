@@ -1,4 +1,5 @@
 import { cashStockKey } from "../shared/chance-cards";
+import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
 import { Insights, money } from "./shared";
 import { StockInsightChange } from "./StockInsightChange";
 import type { Board, Player } from "./types";
@@ -40,6 +41,19 @@ export function Portfolio({ board, player }: { board: Board; player: Player })
                     ))}
                 </div>
             </div>
+            <section id="portfolio-history" aria-labelledby="portfolio-history-title">
+                <h4 id="portfolio-history-title" className="text-black">Net Worth Over Time</h4>
+                {board.portfolioHistory
+                    ? (
+                        <PortfolioHistoryChart
+                            key={player._id}
+                            board={board}
+                            players={[player]}
+                            selectedId={player._id}
+                        />
+                    )
+                    : <div className="results-chart" role="status">Loading net worth chart…</div>}
+            </section>
             {own && (
                 <div id="insights" className="flex-column gap-2">
                     <h4 className="text-black">Your Insights</h4>

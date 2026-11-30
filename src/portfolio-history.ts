@@ -3,7 +3,7 @@ import { rulesForPack } from "../shared/packs";
 import { lastItem } from "../shared/rules";
 import { money } from "./shared";
 import type { Board, Player } from "./display-types";
-import type { ChartTrade } from "./price-history";
+import { chartRoundCount, type ChartTrade } from "./price-history";
 
 type Event = NonNullable<Board["portfolioEvents"]>[number];
 type Worth = Record<string, number | undefined>;
@@ -80,6 +80,7 @@ function eventMarker(event: Event, position: number, playerCount: number, stock?
 
 export function portfolioHistory(board: Board)
 {
+    const finished = board.game.status === "finished";
     const lastRound = board.game.currentPeriod + 1;
     const { openingCash } = rulesForPack(board.game.pack);
     const snapshots = new Map(board.portfolioHistory?.map(({ round, netWorth }) =>
@@ -140,6 +141,25 @@ export function portfolioHistory(board: Board)
             const stock = event.stockKey === undefined ? undefined : stocks.get(event.stockKey);
 
             markers.push(eventMarker(event, position, board.players.length, stock));
+        }
+
+        if (!finished && round === lastRound)
+        {
+            const turn = board.game.turn ?? 0;
+            const progress = revealStart * turn / (board.players.length * 3 + 2);
+            const latest = lastItem(rows);
+            const position = Math.max(period + progress, latest?.round ?? period);
+            const worth = Object.fromEntries(board.players.map(({ _id, netWorth }) => [_id, netWorth]));
+            if (latest?.round === position)
+            {
+                latest.worth = worth;
+            }
+            else
+            {
+                rows.push({ round: position, worth });
+            }
+
+            break;
         }
 
         if (Object.values(beforeSettlement).some((value) => value !== undefined))
@@ -211,7 +231,10 @@ export function portfolioHistory(board: Board)
         }
 
         const round = trade.period + 1;
-        const position = trade.period + revealStart * (trade.bargainRound ?? 2) / 4;
+        const position = Math.min(
+            trade.period + revealStart * (trade.bargainRound ?? 2) / 4,
+            lastItem(rows)?.round ?? 0,
+        );
         const rightIndex = rows.findIndex((point) => point.round >= position);
         const left = rows[rightIndex - 1];
         const right = rows[rightIndex];
@@ -232,7 +255,7 @@ export function portfolioHistory(board: Board)
     }
 
     return {
-        rows, boundaries, lastRound, markers,
+        rows, boundaries, axisRounds: finished ? lastRound : chartRoundCount(board.game), markers,
         complete: boundaries.every(({ worth }) => board.players.every((player) => worth[player._id] !== undefined)),
     };
 }

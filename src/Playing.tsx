@@ -6,7 +6,7 @@ import { GameHeader, Profile } from "./GameHeader";
 import { Feed } from "./Feed";
 import { PlayerDock } from "./PlayerDock";
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../convex/_generated/api";
 import { Alert, Insights, Modal, money, useAction } from "./shared";
@@ -29,6 +29,8 @@ export function Playing({ board, onActivateLoan, onRedeemDebenture, onActivateRi
     const [playerId, setPlayerId] = useState(board.player._id);
     const [view, setView] = useState<"stocks" | "players">("stocks");
     const play = useMutation(api.trading.play);
+    const history = useQuery(api.board.livePortfolioHistory, view === "players" && !game.rightsIssue
+        ? { code: game.code } : "skip");
     const { run, busy, error } = useAction();
     const own = players.find((player) => player._id === board.player._id);
     const selectedStock = stocks.find((stock) => stock.key === stockKey) ?? stocks[0];
@@ -145,7 +147,7 @@ export function Playing({ board, onActivateLoan, onRedeemDebenture, onActivateRi
                         </div>
                     </div>
                     <div id="content-wrapper" className="d-flex bg-white text-black rounded-bottom">
-                        {view === "stocks" && selectedStock ? <StockPanel board={board} stock={selectedStock} /> : (selectedPlayer ? <Portfolio board={board} player={selectedPlayer} /> : null)}
+                        {view === "stocks" && selectedStock ? <StockPanel board={board} stock={selectedStock} /> : (selectedPlayer ? <Portfolio board={{ ...board, ...history }} player={selectedPlayer} /> : null)}
                     </div>
                 </div>
                 <Feed board={board} />
