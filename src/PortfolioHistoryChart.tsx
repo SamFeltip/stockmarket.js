@@ -13,23 +13,25 @@ const axisMoney = new Intl.NumberFormat("en-GB", {
 });
 const wideMargin = { top: 22, right: 100, bottom: 4, left: 0 };
 const narrowMargin = { ...wideMargin, right: 32 };
+const liveMargin = { ...wideMargin, right: 12 };
 
 export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlayer }: {
-    board: Board; players: Player[]; selectedId: string | null; onSelectPlayer: (id: string) => void;
+    board: Board; players: Player[]; selectedId: string | null; onSelectPlayer?: (id: string) => void;
 })
 {
+    const live = board.game.status !== "finished";
     const showPlayerNames = useMediaQuery("(min-width: 700px)");
-    const margin = showPlayerNames ? wideMargin : narrowMargin;
+    const margin = live ? liveMargin : (showPlayerNames ? wideMargin : narrowMargin);
     const history = useMemo(() => portfolioHistory(board), [board]);
-    const { rows, boundaries, lastRound, complete } = history;
+    const { rows, boundaries, axisRounds, complete } = history;
     const [{ width, height }, setChartSize] = useState({ width: 0, height: 0 });
     const yPadding = Math.min(24, height / 10);
     const [activity, setTooltip] = useState<PortfolioActivity | null>(null);
     const tooltip = activity?.player._id === selectedId ? activity : null;
     const selected = players.find((player) => player._id === selectedId);
     const markers = history.markers.filter((marker) => marker.playerId === selectedId);
-    const intervals = Math.min(lastRound, Math.max(2, Math.floor((width - margin.right - 48) / 34)));
-    const ticks = Array.from({ length: intervals + 1 }, (_, index) => Math.round(index * lastRound / intervals));
+    const intervals = Math.min(axisRounds, Math.max(2, Math.floor((width - margin.right - 48) / 34)));
+    const ticks = Array.from({ length: intervals + 1 }, (_, index) => Math.round(index * axisRounds / intervals));
     const lines = [...players.filter((player) => player._id !== selectedId),
         ...players.filter((player) => player._id === selectedId)];
 
@@ -62,12 +64,12 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                     onResize={(width, height) => setChartSize({ width, height })}
                 >
                     <LineChart data={rows} margin={margin} accessibilityLayer={false}>
-                        <PeriodBands rounds={lastRound} />
+                        <PeriodBands rounds={axisRounds} />
                         <CartesianGrid strokeDasharray="2 3" vertical={false} stroke="#b8c1b7" />
                         <XAxis
                             dataKey="round"
                             type="number"
-                            domain={[0, lastRound]}
+                            domain={[0, axisRounds]}
                             ticks={ticks}
                             interval={0}
                             tickFormatter={(round: number) => round === 0 ? "Start" : String(round)}
@@ -89,7 +91,7 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                         {lines.map((player) =>
                         {
                             const colour = portfolioLineColour(player._id, selectedId);
-                            const selectLine = () => onSelectPlayer(player._id);
+                            const selectLine = () => onSelectPlayer?.(player._id);
 
                             return (
                                 <Line
@@ -99,7 +101,7 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                                     name={player.name}
                                     stroke={colour}
                                     strokeWidth={player._id === selectedId ? 3 : 1.5}
-                                    shape={(properties) => (
+                                    shape={onSelectPlayer ? (properties) => (
                                         <>
                                             <ZIndexLayer zIndex={350}>
                                                 <Curve
@@ -120,13 +122,15 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                                                 onClick={selectLine}
                                             />
                                         </>
-                                    )}
+                                    ) : undefined}
                                     dot={({ cx, cy, index }) =>
                                     {
                                         const row = rows[index];
                                         const boundary = row && row === boundaries[row.round];
 
-                                        return boundary && cx !== undefined && cy !== undefined
+                                        const liveEndpoint = live && index === rows.length - 1;
+
+                                        return (boundary || liveEndpoint) && cx !== undefined && cy !== undefined
                                             ? <circle cx={cx} cy={cy} r={2} fill={colour} pointerEvents="none" />
                                             : null;
                                     }}

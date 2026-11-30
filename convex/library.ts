@@ -237,6 +237,12 @@ export async function boardHistory(context: QueryContext, game: Document_<"games
         return { trades: history?.trades ?? [], latestPurchase: history?.latestPurchase };
     }
 
+    return portfolioChartHistory(context, game, seatCount);
+}
+
+export async function portfolioChartHistory(context: QueryContext, game: Document_<"games">, seatCount?: number)
+{
+    const range = currentHistoryRange(game);
     const [summaries, history] = await Promise.all([
         context.db.query("periodSummaries").withIndex("by_game_period", (q) => q.eq("gameId", game._id)).collect(),
         chartHistory(context, game._id, range, seatCount, true),
@@ -244,5 +250,5 @@ export async function boardHistory(context: QueryContext, game: Document_<"games
     const portfolioHistory = summaries.flatMap(({ period, netWorth }) =>
         netWorth ? [{ round: period + 1, netWorth }] : []);
 
-    return { ...history, portfolioHistory, historyIncludesTrades: true };
+    return { ...history, portfolioHistory, historyIncludesTrades: true as const };
 }
