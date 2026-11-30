@@ -5,6 +5,7 @@ import { StockInsightChange } from "./StockInsightChange";
 import type { Board, Player } from "./types";
 
 import { NpcIdentity } from "./npc/NpcIdentity";
+import "./portfolio.css";
 
 export function Portfolio({ board, player }: { board: Board; player: Player })
 {
