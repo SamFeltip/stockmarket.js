@@ -30,8 +30,9 @@ it("retains unused debentures privately across deals and removes their physical 
 
     expect(html).toContain(`data-bs-target="#chance-card-${insightId}"`);
     expect(html).toContain("Choose one bankrupt company and sell all your stocks at the opening price");
-    expect(html).toContain("class=\"dock-card-expiry\">1 period left");
-    expect(html).toContain("1 period left in your hand. Single use.");
+    expect(html).not.toContain("dock-card-expiry");
+    expect(html).not.toContain("stays until next period");
+    expect(html).toContain(">Single use.</p>");
     expect(html).toContain("20,000 stocks");
     expect(html).toContain("£2.50 each");
     expect(html).toContain("role=\"radiogroup\"");
@@ -41,6 +42,31 @@ it("retains unused debentures privately across deals and removes their physical 
     expect((await sam.query(api.board.get, { code: "test" })).debentureOffers.bankruptcy)
         .toContainEqual({ stockKey: 8, quantity: 20_000, amount: 50_000, unitPrice: 2.5,
             claimUntilPeriod: 2, unavailableReason: null });
+});
+
+it("labels a fresh Debenture only when another period follows", async () =>
+{
+    const { board, insightId } = await bankruptGame();
+    const freshBoard = {
+        ...board,
+        insights: board.insights.map((card) =>
+            card._id === insightId ? { ...card, period: board.game.currentPeriod } : card),
+    };
+    const html = renderToStaticMarkup(
+        <ConvexProvider client={client}><PlayerDock board={freshBoard} /></ConvexProvider>,
+    );
+
+    expect(html).toContain("class=\"dock-card-expiry\">stays until next period");
+    expect(html).toContain("This card stays until next period. Single use.");
+
+    const finalBoard = { ...freshBoard, game: { ...freshBoard.game, periodCount: freshBoard.game.currentPeriod } };
+    const finalHtml = renderToStaticMarkup(
+        <ConvexProvider client={client}><PlayerDock board={finalBoard} /></ConvexProvider>,
+    );
+
+    expect(finalHtml).toContain(`data-bs-target="#chance-card-${insightId}"`);
+    expect(finalHtml).not.toContain("dock-card-expiry");
+    expect(finalHtml).not.toContain("stays until next period");
 });
 
 it("sells only the chosen bankrupt holding at the game opening price, consumes the card and one turn, and broadcasts the payout", async () =>
@@ -167,7 +193,7 @@ it("keeps the empty-state dialog useful and closes trading when a claim uses the
     expect(html).not.toContain("type=\"radio\"");
     expect(html).not.toContain("Choose a stock to see its payout");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Sell<\/button>/);
-    expect(html).toContain("2 periods left in your hand. Single use.");
+    expect(html).toContain("This card stays until next period. Single use.");
     const turn = board.players.length * 3 - 1;
 
     await t.run(async (context) => await context.db.patch(board.game._id, { turn }));

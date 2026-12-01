@@ -2,7 +2,6 @@ import { StockChoice } from "./StockChoice";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../convex/_generated/api";
-import { legacyTechRounds } from "../shared/packs";
 import { hideModal } from "./bootstrap";
 import { Alert, Modal, money, useAction } from "./shared";
 import type { Board } from "./types";
@@ -12,10 +11,12 @@ import { debenturePeriodsLeft, debentureRuleFor } from "../shared/debenture";
 
 export function debentureExpiryLabel(card: Board["insights"][number], game: Board["game"])
 {
-    const left = debenturePeriodsLeft(card, game.currentPeriod);
-    const unit = legacyTechRounds(game) ? "round" : "period";
+    if (game.currentPeriod < game.periodCount && debenturePeriodsLeft(card, game.currentPeriod) > 1)
+    {
+        return "stays until next period";
+    }
 
-    return left > 0 ? `${left} ${unit}${left === 1 ? "" : "s"} left` : undefined;
+    return undefined;
 }
 
 export const debenturePresentation = {
@@ -79,7 +80,7 @@ export function DebentureModal({ board, insightId, used, onActivate }: {
             <div className="modal-body loan-detail debenture-detail d-grid gap-3">
                 <h2 className="text-black mb-0">{title}</h2>
                 <p>{debenture.description}</p>
-                {expiry && <p>{`${expiry} in your hand. Single use.`}</p>}
+                {!used && <p>{expiry ? `This card ${expiry}. Single use.` : "Single use."}</p>}
                 <div className="debenture-stock-list" role="radiogroup" aria-label={debenture.stockLabel}>
                     {offers.length > 0 ? offers.map((offer) => (
                         <DebentureStockChoice
