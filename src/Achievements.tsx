@@ -1,78 +1,29 @@
 import { createPortal } from "react-dom";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
-import { achievements, achievementTiers, type Achievement } from "../shared/achievements";
+import { achievements, type Achievement } from "../shared/achievements";
+import { AchievementIcon } from "./AchievementCollection";
 import { Modal } from "./shared";
-
-export function AchievementIcon({ reward }: { reward: Achievement })
-{
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className="achievement-icon"
-        >
-            <path d={reward.icon} />
-        </svg>
-    );
-}
-
-export function AchievementCollection({ earned, pending }: { earned: ReadonlySet<string>; pending: boolean })
-{
-    return (
-        <section className="card card-green profile-section" aria-labelledby="profile-achievements-title">
-            <div className="profile-section-heading">
-                <h2 id="profile-achievements-title">Achievements</h2>
-                <p>{pending ? "Checking…" : `${earned.size} of ${achievements.length} earned`}</p>
-            </div>
-            {achievementTiers.map(({ name, rewards }, index) => (
-                <div key={name} className="achievement-tier">
-                    <h3 id={`achievement-tier-${index}`}>{name}</h3>
-                    {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus lets keyboard users scroll each row. */}
-                    <div className="achievement-scroll" role="region" aria-labelledby={`achievement-tier-${index}`} tabIndex={0}>
-                        <ul className="achievement-list list-unstyled">
-                            {rewards.map((reward) =>
-                            {
-                                const unlocked = earned.has(reward.id);
-
-                                return (
-                                    <li key={reward.id} className={`achievement-tile${unlocked ? " achievement-tile-earned" : ""}`}>
-                                        <AchievementIcon reward={reward} />
-                                        <div>
-                                            <strong>{reward.name}</strong>
-                                            <p>{reward.description}</p>
-                                            {(unlocked || !pending) && (
-                                                <span className="visually-hidden">{unlocked ? "Earned" : "Locked"}</span>
-                                            )}
-                                        </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                </div>
-            ))}
-        </section>
-    );
-}
 
 const achievementDialog = "achievement-details";
 const mobileAlert = "(max-width: 767.98px)";
+const reducedMotion = "(prefers-reduced-motion: reduce)";
 const swipeThreshold = 56;
+const autoDismissDelay = 5000;
 const exitDuration = 220;
+const visibleNotificationLimit = 3;
 
-function AchievementToast({ reward, awardId, onOpen }: {
-    reward: Achievement; awardId: Id<"playerAchievements">; onOpen: () => void;
+function AchievementToast({ reward, depth, awardId, onDismiss, onOpen }: {
+    reward: Achievement;
+    depth: number;
+    awardId: Id<"playerAchievements">;
+    onDismiss: (award: { awardId: Id<"playerAchievements"> }) => Promise<null>;
+    onOpen: () => void;
 })
 {
-    const markSeen = useMutation(api.profile.markSeen);
+    const active = depth === 0;
     const [paused, setPaused] = useState(false);
     const [leaving, setLeaving] = useState(false);
     const [offset, setOffset] = useState<[number, number]>([0, 0]);
@@ -81,7 +32,7 @@ function AchievementToast({ reward, awardId, onOpen }: {
 
     useEffect(() =>
     {
-        if (paused && !leaving)
+        if (!active || (paused && !leaving))
         {
             return;
         }
@@ -90,7 +41,7 @@ function AchievementToast({ reward, awardId, onOpen }: {
         {
             if (leaving)
             {
-                void markSeen({ awardId }).catch(() =>
+                void onDismiss({ awardId }).catch(() =>
                 {
                     setOffset([0, 0]);
                     setLeaving(false);
@@ -100,10 +51,10 @@ function AchievementToast({ reward, awardId, onOpen }: {
             {
                 setLeaving(true);
             }
-        }, leaving ? exitDuration : 10_000);
+        }, leaving ? (globalThis.matchMedia(reducedMotion).matches ? 0 : exitDuration) : autoDismissDelay);
 
         return () => globalThis.clearTimeout(timeout);
-    }, [awardId, leaving, markSeen, paused]);
+    }, [active, awardId, leaving, onDismiss, paused]);
 
     function beginSwipe(event: ReactPointerEvent<HTMLDivElement>)
     {
@@ -175,6 +126,9 @@ function AchievementToast({ reward, awardId, onOpen }: {
     return (
         <div
             className={`achievement-notification${leaving ? " achievement-notification-leaving" : ""}`}
+            data-depth={depth}
+            inert={!active}
+            aria-hidden={!active}
             style={{ translate: `${offset[0]}px ${offset[1]}px` }}
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
@@ -202,7 +156,7 @@ function AchievementToast({ reward, awardId, onOpen }: {
                 onClick={() =>
                 {
                     onOpen();
-                    void markSeen({ awardId }).catch(() => undefined);
+                    void onDismiss({ awardId }).catch(() => undefined);
                 }}
             >
                 <AchievementIcon reward={reward} />
@@ -226,9 +180,17 @@ function AchievementToast({ reward, awardId, onOpen }: {
 export function AchievementNotifications({ gameId }: { gameId: Id<"games"> })
 {
     const notifications = useQuery(api.profile.notifications, { gameId });
+    const markSeen = useMutation(api.profile.markSeen);
+    const dismiss = useMemo(() => markSeen.withOptimisticUpdate((store, { awardId }) =>
+    {
+        const pending = store.getQuery(api.profile.notifications, { gameId });
+        if (pending)
+        {
+            store.setQuery(api.profile.notifications, { gameId }, pending.filter(({ id }) => id !== awardId));
+        }
+    }), [gameId, markSeen]);
     const [selected, setSelected] = useState<Achievement>();
-    const award = selected ? undefined : notifications?.[0];
-    const reward = award && achievements.find(({ id }) => id === award.achievement);
+    const visibleAwards = selected ? [] : notifications?.slice(0, visibleNotificationLimit) ?? [];
 
     useEffect(() =>
     {
@@ -249,14 +211,21 @@ export function AchievementNotifications({ gameId }: { gameId: Id<"games"> })
         <>
             {createPortal(
                 <div className="achievement-notifications" aria-live="polite">
-                    {reward && award && (
-                        <AchievementToast
-                            reward={reward}
-                            awardId={award.id}
-                            onOpen={() => setSelected(reward)}
-                            key={award.id}
-                        />
-                    )}
+                    {visibleAwards.map((award, depth) =>
+                    {
+                        const reward = achievements.find(({ id }) => id === award.achievement);
+
+                        return reward && (
+                            <AchievementToast
+                                reward={reward}
+                                depth={depth}
+                                awardId={award.id}
+                                onDismiss={dismiss}
+                                onOpen={() => setSelected(reward)}
+                                key={award.id}
+                            />
+                        );
+                    })}
                 </div>,
                 document.body,
             )}
