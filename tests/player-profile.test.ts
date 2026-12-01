@@ -1,11 +1,30 @@
 import { expect, it } from "vitest";
 import { api } from "../convex/_generated/api";
-import { achievements, achievementTiers } from "../shared/achievements";
+import { achievementNotifications, achievements, achievementTiers } from "../shared/achievements";
 import { achievementStocks } from "../shared/achievement-strategies";
 import { roster } from "../../stockmarket-shared/src/npc-catalog";
 import { setup } from "./game-setup";
 
 const paginationOptions = { cursor: null, numItems: 8 };
+
+it("announces the highest new purchase, sale, and negative-insight achievements independently", () =>
+{
+    const announced = achievementNotifications([
+        "three-stocks", "large-buy", "spread-bets",
+        "buy-sell", "same-price-sale", "first-sale",
+        "holder-exodus", "hold-declining", "peer-pressure",
+        "ten-trades", "three-trades", "all-in-stock",
+    ]);
+
+    expect(announced).toEqual(new Set(["three-stocks", "same-price-sale", "holder-exodus", "ten-trades", "all-in-stock"]));
+});
+
+it("announces Against the Forecast over All In when both unlock together", () =>
+{
+    const announced = achievementNotifications(["all-in-stock", "bankruptcy-all-in", "holder-exodus"]);
+
+    expect(announced).toEqual(new Set(["bankruptcy-all-in"]));
+});
 
 it("awards authenticated players once for a successful trade and keeps the reward after dismissal", async () =>
 {
@@ -47,6 +66,43 @@ it("awards authenticated players once for a successful trade and keeps the rewar
     ]);
     expect(page[0].performance).toMatchObject({ finalWorth: null, rank: null, trades: 1,
         stocks: [{ key: 8, purchases: 1 }] });
+});
+
+it("announces Big Order alone when a first purchase unlocks both purchase milestones", async () =>
+{
+    const { sam } = await setup();
+    const code = "test";
+
+    await sam.mutation(api.games.start, { code });
+    const { game } = await sam.query(api.board.get, { code });
+
+    await sam.mutation(api.trading.play, { code, expectedTurn: 0, expectedPeriod: 0, stockKey: 8, quantity: 10_000 });
+
+    const awards = await sam.query(api.profile.notifications, { gameId: game._id });
+    const { earned } = await sam.query(api.profile.details, {});
+
+    expect(awards.map(({ achievement }) => achievement)).toEqual(["large-buy"]);
+    expect(earned).toEqual(expect.arrayContaining(["first-buy", "large-buy"]));
+
+    await sam.mutation(api.profile.markSeen, { awardId: awards[0].id });
+    expect(await sam.query(api.profile.notifications, { gameId: game._id })).toEqual([]);
+});
+
+it("keeps both purchase notifications when separate trades earn them", async () =>
+{
+    const { sam, bob } = await setup(5, 2);
+    const code = "test";
+
+    await sam.mutation(api.games.start, { code });
+    const { game } = await sam.query(api.board.get, { code });
+
+    await sam.mutation(api.trading.play, { code, expectedTurn: 0, expectedPeriod: 0, stockKey: 8, quantity: 1000 });
+    await bob.mutation(api.trading.play, { code, expectedTurn: 1, expectedPeriod: 0 });
+    await sam.mutation(api.trading.play, { code, expectedTurn: 2, expectedPeriod: 0, stockKey: 8, quantity: 10_000 });
+
+    const awards = await sam.query(api.profile.notifications, { gameId: game._id });
+
+    expect(awards.map(({ achievement }) => achievement)).toEqual(["first-buy", "large-buy"]);
 });
 
 it("records the engine-verified maximum and concentration for an all-in trade", async () =>

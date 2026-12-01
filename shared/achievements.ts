@@ -87,12 +87,16 @@ export const achievementTiers = (Object.keys(tierNames) as (keyof typeof tierNam
 
 export const achievements = achievementTiers.flatMap(({ rewards }) => rewards);
 
-// Each ladder is ordered from its lowest threshold to its highest threshold.
+// Each ladder is ordered from lowest to highest notification priority.
 const notificationLadders = {
-    diversification: ["spread-bets", "three-stocks", "five-stocks"],
+    buying: [
+        "first-buy", "rights-buy", "sell-buy", "spread-bets", "large-buy", "small-positions", "three-stocks",
+        "copy-more", "volume", "five-stocks", "all-stock-types", "hundred-thousand", "corner-stock",
+        "market-leader", "all-lows",
+    ],
+    selling: ["first-sale", "buy-sell", "three-sales", "same-price-sale", "tricked", "ten-sales", "all-highs"],
+    negativeInsights: ["hold-declining", "peer-pressure", "holder-exodus", "bankruptcy-all-in"],
     tradeCount: ["three-trades", "ten-trades", "twenty-trades"],
-    saleCount: ["first-sale", "three-sales", "ten-sales"],
-    shareVolume: ["volume", "hundred-thousand"],
     chairmanships: ["chairman", "two-chairs"],
     settlementReturn: ["period-ten", "period-fifty"],
     finalReturn: ["profit", "profit-25", "profit-50", "double", "triple"],
@@ -115,6 +119,11 @@ export function achievementNotifications(earned: readonly string[])
         {
             announced.delete(id);
         }
+    }
+
+    if (announced.has("bankruptcy-all-in"))
+    {
+        announced.delete("all-in-stock");
     }
 
     return announced;
