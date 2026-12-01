@@ -29,8 +29,8 @@ export const netWorthLabel = (value: number) => `£${money(value)}`;
 
 export const changeLabel = (value: number) => `${value < 0 ? "−" : "+"}${netWorthLabel(Math.abs(value))}`;
 
-// Trading occupies the first part of each period, with each company's cards sharing a slot and cash last.
-const revealStart = 0.6;
+// Keep trading at the start and give the insight cards most of the round.
+const revealStart = 0.25;
 const cardNames = new Map(chanceCards.map(({ kind, name }) => [kind, name]));
 const tradeKey = (id: string, period: number, stockKey?: number, quantity?: number) =>
     `${id}:${period}:${stockKey}:${quantity}`;

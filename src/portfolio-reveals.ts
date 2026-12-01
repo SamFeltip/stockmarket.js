@@ -9,6 +9,11 @@ interface StockWorthChange {
     quote?: { before: number; after: number };
 }
 
+interface StockRevealPoint {
+    worth: Worth;
+    stockMoves: Record<string, StockWorthChange>;
+}
+
 export interface PortfolioPoint {
     round: number;
     worth: Worth;
@@ -71,11 +76,10 @@ export function portfolioReveals(board: Board, tradePlayerId: TradePlayerId, rev
     return (round: number, snapshot?: ReadonlyMap<string, SettlementEntry>) =>
     {
         const period = round - 1;
-        const rows: PortfolioPoint[] = [];
+        const rows: StockRevealPoint[] = [];
         const entries = [...snapshot?.values() ?? []];
         const stageLengths = entries.map(({ stockValues }) => stockValues?.length ?? 0);
         const stageCount = Math.max(0, ...stageLengths);
-        const revealWidth = (1 - revealStart) / (stageCount + 1);
         const market = pricesByRound.get(round);
         const stockQuotes = entries.find((entry) => entry.stockQuotes?.length)?.stockQuotes;
         for (let stage = 0; stage < stageCount; stage++)
@@ -87,10 +91,8 @@ export function portfolioReveals(board: Board, tradePlayerId: TradePlayerId, rev
             const marketOpen = pricesByRound.get(period)?.prices.find((price) => price.stockKey === stockKey)?.value;
             const marketClose = market?.prices.find((price) => price.stockKey === stockKey)?.value;
             const cardCount = Math.max(1, cardPrices.length);
-            const points = Array.from({ length: cardCount }, (_, index): Required<PortfolioPoint> => ({
-                round: period + revealStart + revealWidth * (stage + (index + 1) / cardCount),
-                worth: {}, stockMoves: {},
-            }));
+            const points = Array.from({ length: cardCount }, (): StockRevealPoint => ({ worth: {}, stockMoves: {} }));
+            let changed = false;
             for (const player of board.players)
             {
                 const entry = snapshot?.get(player._id);
@@ -120,6 +122,7 @@ export function portfolioReveals(board: Board, tradePlayerId: TradePlayerId, rev
                     const worth = lastCard ? closing : previewWorth;
 
                     point.worth[player._id] = worth;
+                    changed ||= worth !== previousWorth;
 
                     if (stock && worth !== undefined && previousWorth !== undefined && worth !== previousWorth)
                     {
@@ -135,9 +138,15 @@ export function portfolioReveals(board: Board, tradePlayerId: TradePlayerId, rev
                 }
             }
 
-            rows.push(...points);
+            if (changed)
+            {
+                rows.push(...points);
+            }
         }
 
-        return rows;
+        // Give each card the same horizontal space and reserve the last slot for settlement cash.
+        return rows.map((point, index) => ({ ...point,
+            round: period + revealStart + (1 - revealStart) * (index + 1) / (rows.length + 1),
+        }));
     };
 }
