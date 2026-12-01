@@ -156,7 +156,7 @@ it("places trade and chance-card effects at their action or settlement time for 
     expect(history.rows.every(({ round }, index) => index === 0 || round > history.rows[index - 1].round)).toBe(true);
 });
 
-it("plots offsetting company changes separately in the same order as the stock reveal", async () =>
+it("plots offsetting cards for each held company in reveal order", async () =>
 {
     const { t, sam } = await setup();
 
@@ -182,8 +182,10 @@ it("plots offsetting company changes separately in the same order as the stock r
         const card = { gameId: initial.game._id, playerId, period: 0, description: "Price change", resolved: false };
 
         // Deal the second reveal first so insertion order cannot accidentally pass the test.
-        await context.db.insert("playerInsights", { ...card, stockKey: second, value: -0.5 });
+        await context.db.insert("playerInsights", { ...card, stockKey: second, value: 0.25 });
         await context.db.insert("playerInsights", { ...card, stockKey: first, value: 1 });
+        await context.db.insert("playerInsights", { ...card, stockKey: second, value: -0.25 });
+        await context.db.insert("playerInsights", { ...card, stockKey: first, value: -1 });
     });
 
     const before = await sam.query(api.board.get, { code: "test" });
@@ -194,12 +196,14 @@ it("plots offsetting company changes separately in the same order as the stock r
     const saved = board.portfolioHistory?.[0].netWorth.find((entry) => entry.playerId === playerId);
     const { rows } = portfolioHistory(board);
     const reveal = rows.filter(({ round }) => round > 0.6 && round < 1);
+    const nonHolder = board.players.find((player) => player._id !== playerId)!;
 
     expect(saved).toMatchObject({ before: opening, value: opening, cashChange: 0 });
     expect(reveal.map(({ worth }) => worth[playerId])).toEqual([
-        opening + 1000, ...Array.from({ length: companies.length - 1 }, () => opening),
+        opening + 1000, opening, opening + 500, opening,
+        ...Array.from({ length: companies.length - 2 }, () => opening),
     ]);
-    expect(reveal[0].round).toBeLessThan(reveal[1].round);
+    expect(reveal.every(({ worth }) => worth[nonHolder._id] === nonHolder.netWorth)).toBe(true);
     const firstPrice = initial.game.prices.find(({ stockKey }) => stockKey === first)!.value;
     const secondPrice = initial.game.prices.find(({ stockKey }) => stockKey === second)!.value;
 
@@ -207,8 +211,21 @@ it("plots offsetting company changes separately in the same order as the stock r
         stock: { key: first }, change: 1000, quote: { before: firstPrice, after: firstPrice + 1 },
     });
     expect(reveal[1].stockMoves?.[playerId]).toMatchObject({
-        stock: { key: second }, change: -1000, quote: { before: secondPrice, after: secondPrice - 0.5 },
+        stock: { key: first }, change: -1000, quote: { before: firstPrice + 1, after: firstPrice },
     });
+    expect(reveal[2].stockMoves?.[playerId]).toMatchObject({
+        stock: { key: second }, change: 500, quote: { before: secondPrice, after: secondPrice + 0.25 },
+    });
+
+    // Older summaries can use the recorded trades to recover holdings for offsetting cards.
+    const legacy = { ...board, portfolioHistory: board.portfolioHistory?.map(({ round, netWorth }) => ({
+        round, netWorth: netWorth.map((entry) => ({ ...entry,
+            stockQuotes: entry.stockQuotes?.map(({ stockKey, before, after }) => ({ stockKey, before, after })),
+        })),
+    })), trades: [{ period: 0, stockKey: first, quantity: 1000, playerId, title: "", imageRoot: "", bargainRound: 1 },
+        { period: 0, stockKey: second, quantity: 2000, playerId, title: "", imageRoot: "", bargainRound: 1 }] };
+
+    expect(portfolioHistory(legacy).rows.filter(({ round }) => round > 0.6 && round < 1)).toEqual(reveal);
 });
 
 it("plots final price history and derives starting, maximum and minimum prices from settled rounds", async () =>
