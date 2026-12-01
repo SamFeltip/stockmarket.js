@@ -195,7 +195,8 @@ export function finishingStrategies(earned: Set<Milestone>, game: Game, seat: Se
             const worth = period.netWorth?.find(({ playerId }) => playerId === seat._id)?.value;
 
             rose &&= worth !== undefined && Math.round((worth - last) * 100) > 0;
-            fell &&= worth !== undefined && Math.round((worth - last) * 100) < 0;
+            fell &&= worth !== undefined && (Math.round((worth - last) * 100) < 0
+              || (Math.round(last * 100) <= 0 && Math.round(worth * 100) <= 0));
             last = worth ?? last;
         }
 
