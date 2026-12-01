@@ -177,7 +177,7 @@ h1 > * {
 }
 
 .card.card-green {
-    --bs-card-bg: #204712;
+    --bs-card-bg: var(--bs-container-bg, #204712);
 }
 
 
@@ -185,7 +185,7 @@ h1 > * {
 .card.card-green .card-header, 
 .card.card-green .card-body {
     border: none;
-    background-color: #204712;
+    background-color: var(--bs-container-bg, #204712);
 }
 
 .card:has(.card-img-top) .rounded {

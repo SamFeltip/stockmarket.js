@@ -227,6 +227,7 @@ export function portfolioHistory(board: Board)
     };
 }
 
-export const portfolioLineColour = (id: string, selectedId: string | null) => id === selectedId ? "#176dc1" : "#727b82";
+export const portfolioLineColour = (id: string, selectedId: string | null) =>
+    id === selectedId ? "var(--panel-chart-line, #176dc1)" : "var(--panel-control-border, #727b82)";
 
 export const seriesKey = (player: Player) => `worth.${player._id}`;

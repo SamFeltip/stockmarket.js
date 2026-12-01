@@ -2,7 +2,7 @@
 @media (min-width: 1000px) {
     .rights-spectator-mobile { display: none !important; }
     .rights-desktop-spectator { display: block; }
-    .rights-desktop-spectator .rights-portfolio-notice { display: flex; align-items: center; gap: 1rem; padding-bottom: 0.75rem; margin-bottom: 0.75rem; border-bottom: 1px solid #e0e5dd; }
+    .rights-desktop-spectator .rights-portfolio-notice { display: flex; align-items: center; gap: 1rem; padding-bottom: 0.75rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--panel-border, #e0e5dd); }
     .rights-portfolio-notice > img { width: 3rem; height: 3rem; border-radius: 0.3rem; object-fit: cover; }
     .rights-portfolio-notice > div { flex: 1; }
     .rights-portfolio-notice h2 { margin-bottom: 0.25rem; }

@@ -3,7 +3,7 @@
     flex-direction: row;
     align-items: center;
     gap: 0.75rem;
-    color: #111;
+    color: var(--panel-text, #111);
 }
 
 .play-style-card > .pack-icon {

@@ -4,7 +4,11 @@ import type { PortfolioActivity } from "./PortfolioActivityTooltip";
 import { portfolioLineColour, type PortfolioMarker } from "./portfolio-history";
 import type { Player } from "./display-types";
 
-const markerColours = { buy: "#198754", sell: "#c5283d", card: "#886111" };
+const markerColours = {
+    buy: "var(--panel-success, #198754)",
+    sell: "var(--panel-danger, #c5283d)",
+    card: "var(--panel-focus, #886111)",
+};
 
 export function PortfolioAnnotations({ players, selectedId, markers, showPlayerNames, onTooltip, onSelectPlayer }: {
     players: Player[]; selectedId: string | null; markers: PortfolioMarker[];
@@ -83,7 +87,7 @@ export function PortfolioAnnotations({ players, selectedId, markers, showPlayerN
                             width={18}
                             height={18}
                             rx={2}
-                            fill="white"
+                            fill="var(--panel-bg, white)"
                             stroke={markerColours[marker.side]}
                         />
                         <image href={marker.imageRoot} x={x - 8} y={top + 1.5} width={16} height={16} />

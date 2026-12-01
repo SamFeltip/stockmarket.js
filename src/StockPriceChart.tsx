@@ -152,7 +152,7 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades, com
                 >
                     <LineChart data={data} margin={margin}>
                         <PeriodBands rounds={roundCount} />
-                        <CartesianGrid strokeDasharray="2 3" vertical={false} stroke="#b8c1b7" />
+                        <CartesianGrid strokeDasharray="2 3" vertical={false} stroke="var(--panel-border, #b8c1b7)" />
                         <XAxis
                             dataKey="round"
                             type="number"
@@ -162,7 +162,7 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades, com
                             tickFormatter={dateAxis?.format ?? ((round: number) => round === 0 ? "Start" : String(round))}
                             tickLine={false}
                             axisLine={false}
-                            tick={{ fontSize: 10 }}
+                            tick={{ fontSize: 10, fill: "var(--panel-muted, #666)" }}
                         />
                         <YAxis
                             domain={[0, "auto"]}
@@ -171,7 +171,7 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades, com
                             axisLine={false}
                             width={priceAxisWidth}
                             padding={padding}
-                            tick={{ fontSize: 10 }}
+                            tick={{ fontSize: 10, fill: "var(--panel-muted, #666)" }}
                         />
                         <Tooltip
                             active={touch === undefined ? undefined : false}
@@ -211,7 +211,7 @@ export default function StockPriceChart({ game, stock, trades = emptyTrades, com
                             connectNulls={false}
                             isAnimationActive={false}
                         />
-                        {touch && <ReferenceLine x={touch.point.round} stroke="#70845b" />}
+                        {touch && <ReferenceLine x={touch.point.round} stroke="var(--panel-control-border, #70845b)" />}
                         <ChartTouchArea
                             data={data}
                             rounds={roundCount}
