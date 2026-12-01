@@ -1,4 +1,4 @@
-import { tradingQuote } from "../shared/suspensions";
+import { tradingPrices, tradingQuote } from "../shared/suspensions";
 import { sharesAvailable } from "../shared/rules";
 import { lazy, Suspense } from "react";
 import { Insights, money } from "./shared";
@@ -15,6 +15,9 @@ export function StockPanel({ board, stock }: { board: Board; stock: Stock })
     const { game, player, players, insights, stocks } = board;
     const price = tradingQuote(game, stock.key, player._id) ?? 0;
     const marketPrice = game.prices.find((item) => item.stockKey === stock.key)?.value ?? 0;
+    const suspended = price !== marketPrice;
+    const showSuspensionRow = suspended || tradingPrices(game, player._id)
+        .some((quote, index) => quote.value !== game.prices[index].value);
     const startingPrice = game.priceHistory?.find((snapshot) => snapshot.period === 0)?.prices
         .find((item) => item.stockKey === stock.key)?.value ?? stock.startingValue;
     const priceChange = Math.round((marketPrice - startingPrice) * 100) / 100;
@@ -35,7 +38,11 @@ export function StockPanel({ board, stock }: { board: Board; stock: Stock })
                                 {" Shares held"}
                             </h4>
                             <p>{`Worth £${money(held * price)}`}</p>
-                            {price !== marketPrice && <p>{`Share Suspended · £${price.toFixed(2)} per share this period`}</p>}
+                            {showSuspensionRow && (
+                                <p className={`stock-suspension-note${suspended ? "" : " invisible"}`}>
+                                    {`Share Suspended · £${price.toFixed(2)} per share this period`}
+                                </p>
+                            )}
                         </div>
                     </section>
                     <Investors players={players} stockKey={stock.key} />
