@@ -137,7 +137,7 @@ export function Playing({ board, onActivateLoan, onRedeemDebenture, onActivateRi
                                                 <p>{player.name}</p>
                                                 <p>
                                                     £
-                                                    {money(player.cash)}
+                                                    {money(player.netWorth)}
                                                 </p>
                                             </div>
                                         </button>
