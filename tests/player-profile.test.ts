@@ -247,14 +247,16 @@ it("places achievements in the requested tiers without changing their IDs", () =
     expect(tiers.get("Beginner")).toEqual(expect.arrayContaining([
         "one-pass-period", "sell-buy", "buy-sell", "bankrupt", "all-in-stock", "cash-at-close", "peer-pressure",
         "three-sales", "large-buy", "period-ten", "low-worth", "zero-worth", "bankruptcy-all-in", "small-positions", "always-down",
+        "three-stocks", "volume", "profit-25", "win", "top-earner", "same-price-sale", "beat-frankie",
     ]));
     expect(tiers.get("Experienced")).toEqual(expect.arrayContaining([
         "all-stock-types", "rights-unowned", "rights-decline", "hold-declining", "copy-more", "classic-million",
-        "million-crash", "only-max", "late-lead-lost", "beat-frankie",
+        "million-crash", "only-max", "late-lead-lost", "five-stocks", "hundred-thousand", "period-fifty", "profit-50",
+        "double", "beat-casey", "beat-ada", "beat-felix",
     ]));
-    expect(tiers.get("Expert")).toEqual(expect.arrayContaining(["beat-casey", "beat-ada"]));
+    expect(tiers.get("Expert")).toEqual(expect.arrayContaining(["beat-morgan", "beat-sophie"]));
     expect(tiers.get("Wolf of Wall Street")).toEqual(expect.arrayContaining([
-        "classic-ten-million", "all-lows", "all-highs", "beat-felix", "beat-morgan", "beat-sophie", "beat-jamie",
+        "classic-ten-million", "all-lows", "all-highs", "beat-jamie",
         "beat-luke", "beat-jane", ...achievementStocks.map(({ key }) => `win-stock-${key}`),
     ]));
     expect(achievements.find(({ id }) => id === "always-down")?.name).toBe("Managed Decline");

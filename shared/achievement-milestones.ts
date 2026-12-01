@@ -16,22 +16,21 @@ const npcIcons = {
     jane: "M4 17h16M6 13l4-3 3 1 5-5m-4 0h4v4M8 21h8",
 } satisfies Record<PersonalityId, string>;
 
-// Use the difficulty of the strategies carried forward when difficulty selection was retired.
-const npcDifficulty = {
-    frankie: "easy",
-    casey: "medium",
-    ada: "medium",
-    felix: "hard",
-    morgan: "hard",
-    sophie: "hard",
-    jamie: "hard",
-    luke: "hard",
-    jane: "hard",
-} satisfies Record<PersonalityId, "easy" | "medium" | "hard">;
+const npcAchievementTiers = {
+    frankie: "beginner",
+    casey: "experienced",
+    ada: "experienced",
+    felix: "experienced",
+    morgan: "expert",
+    sophie: "expert",
+    jamie: "wolfOfWallStreet",
+    luke: "wolfOfWallStreet",
+    jane: "wolfOfWallStreet",
+} satisfies Record<PersonalityId, "beginner" | "experienced" | "expert" | "wolfOfWallStreet">;
 
-function npcRewards(difficulty: typeof npcDifficulty[PersonalityId])
+function npcRewards(tier: typeof npcAchievementTiers[PersonalityId])
 {
-    return roster.filter(({ id }) => npcDifficulty[id] === difficulty).map(({ id, name }) => ({
+    return roster.filter(({ id }) => npcAchievementTiers[id] === tier).map(({ id, name }) => ({
         id: `beat-${id}` as const, name: `Beat ${name}`, description: `Finish with a higher net worth than ${name}.`,
         icon: npcIcons[id],
     }));
@@ -63,6 +62,9 @@ export const extraRewards = {
             icon: "M3 5h18v14H3zm12 4c-3-2-6 0-4 5l-1 2h6m-7-4h5" },
         { id: "zero-worth", name: "Wiped Out", description: "Reach exactly £0 net worth during a game.",
             icon: "M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-12 5 10-10" },
+        { id: "top-earner", name: "Trader of the Period", description: "Gain more net worth than every other player in one settled period.",
+            icon: "M4 19h16M5 15l6-6 4 2 5-7m-4 0h4v4M4 5h2" },
+        ...npcRewards("beginner"),
     ],
     experienced: [
         { id: "five-npcs", name: "Against the Machines", description: "Finish a game against five NPCs.",
@@ -75,13 +77,11 @@ export const extraRewards = {
             icon: "M5 3h14M5 21h14M7 3v5l5 4-5 4v5m10-18v5l-5 4 5 4v5" },
         { id: "cash-period", name: "Cash Only", description: "Keep no shares from the start to the end of a full trading period.",
             icon: "M2 7h20v10H2zm4 3h1m10 4h1m-3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" },
-        { id: "top-earner", name: "Trader of the Period", description: "Gain more net worth than every other player in one settled period.",
-            icon: "M4 19h16M5 15l6-6 4 2 5-7m-4 0h4v4M4 5h2" },
         { id: "classic-million", name: "Classic Millionaire", description: "Reach £1 million net worth in a Classic game.",
             icon: "M4 19h16V6H4zm4-4v-5l4 3 4-3v5M8 3h8" },
         { id: "million-crash", name: "From Riches to Rags", description: "Reach £1 million net worth, then fall below £20,000 in the same game.",
             icon: "M3 20h18M4 15l7-11 7 11m-5-1 5 1 1-5" },
-        ...npcRewards("easy"),
+        ...npcRewards("experienced"),
     ],
     expert: [
         { id: "bankrupt-three", name: "Still at Zero", description: "Hold purchased shares through three consecutive £0 closes, starting with bankruptcy.",
@@ -94,10 +94,10 @@ export const extraRewards = {
             icon: "M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4" },
         { id: "cash-top-earner", name: "Cash Is King", description: "End trading with no shares and earn more that period than every other player.",
             icon: "m3 7 5 4 4-6 4 6 5-4-2 11H5zm5 8h8m-4-3v4" },
-        ...npcRewards("medium"),
+        ...npcRewards("expert"),
     ],
     wolfOfWallStreet: [
-        ...npcRewards("hard"),
+        ...npcRewards("wolfOfWallStreet"),
     ],
 } as const;
 

@@ -43,6 +43,8 @@ export const strategyRewards = {
             icon: "M4 5h16M4 19h16M7 15v-5m5 5v-5m5 5v-5" },
         { id: "always-down", name: "Managed Decline", description: "Settle every period with less net worth than you started it with.",
             icon: "M3 7h4v4h5v4h5v4h4m-4-4 4 4-4 4" },
+        { id: "same-price-sale", name: "Square Deal", description: "Sell shares in a later period for exactly what you paid for them.",
+            icon: "M4 8h16M4 16h16M7 4l-3 4 3 4m10 0 3 4-3 4" },
     ],
     experienced: [
         { id: "all-stock-types", name: "One of Everything", description: "Own shares in every tradable stock at the same time.",
@@ -73,8 +75,6 @@ export const strategyRewards = {
             icon: "m8 3-5 5v8l5 5h8l5-5V8l-5-5zm1 6v6m6-6v6" },
         { id: "suspend-frozen-zero", name: "Still Frozen", description: "Use suspension to keep a stock at £0 when it would recover.",
             icon: "M12 3v18m-8-4 16-10M4 7l16 10M9 4l3 3 3-3m-6 16 3-3 3 3" },
-        { id: "same-price-sale", name: "Square Deal", description: "Sell shares in a later period for exactly what you paid for them.",
-            icon: "M4 8h16M4 16h16M7 4l-3 4 3 4m10 0 3 4-3 4" },
         { id: "no-title-lead", name: "Power Without a Title", description: "Hold more shares than a current director or chairman of that stock while holding neither role.",
             icon: "M5 16v-5h14v5m-12 0v4m10-4v4M5 7l3-3 4 3 4-3 3 3m-5 6h4" },
         { id: "only-max", name: "Max or Pass", description: "Finish a game using the maximum on every buy or sell, and pass on all other turns.",
