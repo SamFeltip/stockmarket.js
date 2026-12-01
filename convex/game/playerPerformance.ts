@@ -135,7 +135,7 @@ export async function gamePerformance(context: QueryContext, game: Document_<"ga
 
     if (finalWorth !== null)
     {
-        addOpponentMilestones(milestones, finalSeats, game, seat._id, finalWorth, finalSummary?.netWorth ?? []);
+        addOpponentMilestones(milestones, finalSeats, game, seat._id, rank);
         finishingStrategies(milestones, game, seat, actions, periods, finalSeats, finalWorth, rank);
     }
 

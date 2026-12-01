@@ -32,7 +32,7 @@ const npcDifficulty = {
 function npcRewards(difficulty: typeof npcDifficulty[PersonalityId])
 {
     return roster.filter(({ id }) => npcDifficulty[id] === difficulty).map(({ id, name }) => ({
-        id: `beat-${id}` as const, name: `Beat ${name}`, description: `Finish with a higher net worth than ${name}.`,
+        id: `beat-${id}` as const, name: `Beat ${name}`, description: `Win a game against ${name}.`,
         icon: npcIcons[id],
     }));
 }

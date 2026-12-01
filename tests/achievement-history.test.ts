@@ -74,7 +74,7 @@ it("tracks the order of extreme net worth and limits the single-million reward t
     expect(milestones([], periods, "tech").has("classic-million")).toBe(false);
 });
 
-it("awards a full TV table of NPCs or humans and excludes tied NPC finishes", () =>
+it("awards a full TV table of NPCs or humans and requires first place for NPC wins", () =>
 {
     const gameId = "game" as Id<"games">;
     const game = { _id: gameId, _creationTime: 0, code: "test", status: "finished", prices: [], tvTokenHash: "tv",
@@ -85,14 +85,20 @@ it("awards a full TV table of NPCs or humans and excludes tied NPC finishes", ()
         ...seat, _id: id as Id<"players">, cash: index ? 50_000 : 75_000, controller: { kind: "npc" as const, personality: id },
     }));
 
-    addOpponentMilestones(earned, [seat, ...npcs], game, sam, 75_000, []);
-    expect([...earned]).toEqual(expect.arrayContaining(["npc-only", "five-npcs", "full-table", "tv-game", "beat-ada"]));
-    expect(earned.has("beat-frankie")).toBe(false);
+    addOpponentMilestones(earned, [seat, ...npcs], game, sam, 2);
+    expect([...earned]).toEqual(expect.arrayContaining(["npc-only", "five-npcs", "full-table", "tv-game"]));
+    expect([...earned].filter((id) => id.startsWith("beat-"))).toEqual([]);
     expect(earned.has("multiplayer")).toBe(false);
+    earned.clear();
+
+    addOpponentMilestones(earned, [seat, ...npcs], game, sam, 1);
+    expect([...earned].filter((id) => id.startsWith("beat-")))
+        .toEqual(npcs.map(({ controller }) => `beat-${controller.personality}`));
     earned.clear();
     const humans = npcs.map(({ controller, ...human }) => ({ ...human, userId: controller.personality as Id<"users"> }));
 
-    addOpponentMilestones(earned, [seat, ...humans], game, sam, 75_000, []);
+    addOpponentMilestones(earned, [seat, ...humans], game, sam, 1);
     expect([...earned]).toEqual(expect.arrayContaining(["multiplayer", "five-humans", "full-table"]));
     expect(earned.has("five-npcs")).toBe(false);
+    expect([...earned].filter((id) => id.startsWith("beat-"))).toEqual([]);
 });

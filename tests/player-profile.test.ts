@@ -157,6 +157,43 @@ it("stores every unlock but queues only the highest new reward in each category"
     expect(olderHistory.performance?.earned).toContain("classic-ten-million");
 });
 
+for (const { cash, rank, beatAda } of [
+    { cash: 90_000, rank: 1, beatAda: true },
+    { cash: 80_000, rank: 1, beatAda: true },
+    { cash: 70_000, rank: 2, beatAda: false },
+])
+{
+    it(`awards Beat Ada according to the final ranking with £${cash}`, async () =>
+    {
+        const { t, sam, bob } = await setup(5, 2);
+        const code = "test";
+
+        await sam.mutation(api.npc.lobby.add, { code, personality: "ada" });
+        await sam.mutation(api.games.start, { code });
+        const { game, player } = await sam.query(api.board.get, { code });
+        const { player: otherHuman } = await bob.query(api.board.get, { code });
+
+        await t.run(async (context) =>
+        {
+            await context.db.patch(player._id, { cash });
+            await context.db.patch(otherHuman._id, { cash: 80_000 });
+            await context.db.patch(game._id, { status: "closed", currentPeriod: game.periodCount });
+        });
+
+        expect((await sam.query(api.profile.details, {})).earned).not.toContain("beat-ada");
+        await sam.mutation(api.rounds.next, { code, expectedPeriod: game.periodCount });
+
+        const { earned } = await sam.query(api.profile.details, {});
+        const { page: [history] } = await sam.query(api.profile.games, { paginationOpts: paginationOptions });
+        const notifications = await sam.query(api.profile.notifications, { gameId: game._id });
+
+        expect(history.performance?.rank).toBe(rank);
+        expect(earned.includes("beat-ada")).toBe(beatAda);
+        expect(history.performance?.earned.includes("beat-ada")).toBe(beatAda);
+        expect(notifications.some(({ achievement }) => achievement === "beat-ada")).toBe(beatAda);
+    });
+}
+
 it("calculates historical results using the settled net worth and each play style's opening balance", async () =>
 {
     const { t, sam } = await setup();
