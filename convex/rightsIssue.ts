@@ -7,6 +7,7 @@ import type { MutationCtx as MutationContext } from "./_generated/server";
 import { member, gameByCode, fail } from "./library";
 import { enqueueNextNpcIfNeeded } from "./npc/scheduling";
 import { advanceNpcRights } from "./npc/rightsIssue";
+import { doubleChairAfterTrade } from "./game/boardroomDouble";
 
 export const activate = mutation({
     args: { code: v.string(), expectedPeriod: v.number(), expectedTurn: v.number(),
@@ -84,14 +85,24 @@ export async function purchase(context: MutationContext,
 {
     const [game, quantity] = arguments_;
     const result = await runEngine(context, (runtime) => engine.purchase(runtime, ...arguments_));
-    const offer = game.rightsIssue?.offers[game.rightsIssue.index];
-    const declinedOwn = quantity === 0 && offer?.held && offer.playerId === game.rightsIssue?.actorPlayerId;
-    if (offer && (quantity > 0 || declinedOwn))
+    const issue = game.rightsIssue;
+    const offer = issue?.offers[issue.index];
+    const declinedOwn = quantity === 0 && offer?.held && offer.playerId === issue?.actorPlayerId;
+    if (issue && offer && (quantity > 0 || declinedOwn))
     {
         const seat = await context.db.get(offer.playerId);
         if (seat?.userId)
         {
-            await (declinedOwn ? awardSingleAchievement(context, game._id, seat.userId, "rights-decline") : awardLiveAchievements(context, game, seat));
+            if (declinedOwn)
+            {
+                await awardSingleAchievement(context, game._id, seat.userId, "rights-decline");
+            }
+            else
+            {
+                const doubleChair = await doubleChairAfterTrade(context, game._id, issue.stockKey);
+
+                await awardLiveAchievements(context, game, seat, doubleChair?._id === seat._id);
+            }
         }
     }
 

@@ -13,6 +13,7 @@ export interface AchievementFacts {
     debenture: boolean;
     director: boolean;
     chaired: number;
+    boardroomDouble: boolean;
     bestPeriodReturn: number;
     finalReturn: number | null;
     rank: number | null;
@@ -52,7 +53,7 @@ const baseTiers = {
         { id: "twenty-trades", name: "Market Maker", description: "Make 20 purchases or sales in one game.", icon: "M13 2 4 13h7l-1 9 10-12h-7z", earned: (f) => f.buys + f.sells >= 20 },
         { id: "ten-sales", name: "Exit Strategy", description: "Make 10 sales in one game.", icon: "M11 4H4v16h7m0-8h10m-4-4 4 4-4 4", earned: (f) => f.sells >= 10 },
         { id: "hundred-thousand", name: "Heavyweight", description: "Buy 100,000 shares across one game.", icon: "M4 9v6m16-6v6M2 12h20M4 7h4v10H4zm12 0h4v10h-4z", earned: (f) => f.bought >= 100_000 },
-        { id: "two-chairs", name: "Boardroom Double", description: "Become chairman of 2 different companies during trades in one game.", icon: "m2 5 3 3 3-4 3 4-1 5H3zm10 6 3 3 3-4 4 4-1 6h-8z", earned: (f) => f.chaired >= 2 },
+        { id: "two-chairs", name: "Boardroom Double", description: "Be chairman of 2 different companies at the same time.", icon: "m2 5 3 3 3-4 3 4-1 5H3zm10 6 3 3 3-4 4 4-1 6h-8z", earned: (f) => f.boardroomDouble },
         { id: "period-fifty", name: "Market Surge", description: "Gain at least 50% in net worth at a single period settlement.", icon: "M4 20v-4m5 4v-7m5 7v-9m5 9V5m-4 4 4-4 3 3", earned: (f) => f.bestPeriodReturn >= 0.5 },
         { id: "profit-50", name: "Fifty Up", description: "Finish at least 50% above your opening cash.", icon: "M4 20h16M12 16V3m-5 5 5-5 5 5M7 16v-3m10 3v-3", earned: (f) => (f.finalReturn ?? 0) >= 1.5 },
         { id: "double", name: "Double Your Money", description: "Finish with at least twice your opening cash.", icon: "M3 5h15v11H3zm3 14h15V8M12 11a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z", earned: (f) => (f.finalReturn ?? 0) >= 2 },

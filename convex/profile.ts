@@ -46,7 +46,7 @@ export async function awardSingleAchievement(context: MutationContext, gameId: I
 }
 
 export async function awardLiveAchievements(context: MutationContext, game: Document_<"games">,
-    seat: Document_<"players">)
+    seat: Document_<"players">, boardroomDouble = false)
 {
     const { userId } = seat;
     if (!userId)
@@ -60,7 +60,7 @@ export async function awardLiveAchievements(context: MutationContext, game: Docu
         return;
     }
 
-    const { earned } = await gamePerformance(context, game, seat);
+    const { earned } = await gamePerformance(context, game, seat, undefined, boardroomDouble);
 
     await storeAwards(context, game._id, userId, earned, known);
 }
