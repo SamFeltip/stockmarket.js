@@ -41,7 +41,7 @@ export const strategyRewards = {
             icon: "M12 3 2 20h20zm0 6v5m0 3h.01M5 5l3 3" },
         { id: "small-positions", name: "Small Positions Only", description: "Finish a game after buying shares and never exceed 5,000 shares in any stock.",
             icon: "M4 5h16M4 19h16M7 15v-5m5 5v-5m5 5v-5" },
-        { id: "always-down", name: "Managed Decline", description: "Settle every period with less net worth than you started it with.",
+        { id: "always-down", name: "Managed Decline", description: "Finish a game with net worth that falls or stays at zero or below each period.",
             icon: "M3 7h4v4h5v4h5v4h4m-4-4 4 4-4 4" },
         { id: "same-price-sale", name: "Square Deal", description: "Sell shares in a later period for exactly what you paid for them.",
             icon: "M4 8h16M4 16h16M7 4l-3 4 3 4m10 0 3 4-3 4" },
