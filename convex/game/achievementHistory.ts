@@ -1,7 +1,6 @@
 import type { Doc as Document_ } from "../_generated/dataModel";
 import type { Milestone } from "../../shared/achievement-milestones";
 import { rulesForPack } from "../../shared/packs";
-import { netWorth } from "../library";
 import { replayTrades, settleHoldings, type Action, type Position, type Summary } from "./achievementTrades";
 
 type Game = Document_<"games">;
@@ -208,10 +207,10 @@ export function marketMilestones(game: Pick<Game, "pack" | "currentPeriod" | "tr
 }
 
 export function addOpponentMilestones(earned: Set<Milestone>, seats: readonly Seat[], game: Game,
-    seatId: string, finalWorth: number, standings: readonly Standing[])
+    seatId: string, rank: number | null)
 {
     const opponents = seats.filter(({ _id }) => _id !== seatId);
-    const npcs = opponents.filter(({ controller }) => controller?.kind === "npc");
+    const npcs = opponents.flatMap(({ controller }) => controller?.kind === "npc" ? [controller] : []);
     const humans = opponents.filter(({ controller, userId }) => controller?.kind !== "npc" && userId !== undefined);
     if (npcs.length > 0 && npcs.length === opponents.length)
     {
@@ -243,13 +242,11 @@ export function addOpponentMilestones(earned: Set<Milestone>, seats: readonly Se
         earned.add("tv-game");
     }
 
-    const finalStandings = new Map(standings.map(({ playerId, value }) => [playerId, value]));
-    for (const opponent of npcs)
+    if (rank === 1)
     {
-        const worth = finalStandings.get(opponent._id) ?? netWorth(opponent, game);
-        if (opponent.controller?.kind === "npc" && pennies(finalWorth) > pennies(worth))
+        for (const { personality } of npcs)
         {
-            earned.add(`beat-${opponent.controller.personality}`);
+            earned.add(`beat-${personality}`);
         }
     }
 }

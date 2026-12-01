@@ -31,7 +31,7 @@ const npcAchievementTiers = {
 function npcRewards(tier: typeof npcAchievementTiers[PersonalityId])
 {
     return roster.filter(({ id }) => npcAchievementTiers[id] === tier).map(({ id, name }) => ({
-        id: `beat-${id}` as const, name: `Beat ${name}`, description: `Finish with a higher net worth than ${name}.`,
+        id: `beat-${id}` as const, name: `Beat ${name}`, description: `Win a game against ${name}.`,
         icon: npcIcons[id],
     }));
 }
