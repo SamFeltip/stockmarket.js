@@ -5,7 +5,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
 import type { Board } from "./types";
 import { RecentGameDate } from "./RecentGameDate";
-import { AchievementCollection } from "./Achievements";
+import { AchievementCollection } from "./AchievementCollection";
 import { PlayerProfileStats } from "./PlayerProfileStats";
 import { readRecentGames, recentGamePath, type RecentGame } from "./recent-games";
 import "./player-profile.css";
