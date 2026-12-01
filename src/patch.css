@@ -235,7 +235,7 @@ button.nav-link { cursor: pointer; }
 #game-stock-info h4 { color: #111; margin-bottom: 0.5rem; }
 #game-stock-info p { margin-bottom: 0; }
 #game-stock-info #stocks { padding: 0; text-align: center; align-self: start; }
-#game-stock-info #stocks p { font-size: 0.8rem; }
+#game-stock-info #stocks :is(p, .stock-mobile-price .total-insight span) { font-size: 0.8rem; }
 #game-stock-info #price-chart { grid-area: price-chart; }
 #game-stock-info #insights { align-content: start; }
 #game-stock-info #insights > .overflow-auto { max-height: none !important; overflow: visible !important; }
@@ -270,8 +270,8 @@ button.nav-link { cursor: pointer; }
 .stock-info-cards .card-body > p:first-child { font-weight: 600; font-size: clamp(0.8rem, 2vh, 1rem); }
 .stock-info-cards .text-secondary { font-size: 0.65rem; line-height: 1.2; overflow-wrap: anywhere; }
 .stock-tab-preview { gap: 0.4rem; }
-.stock-tab-price p { font-size: 0.75rem; white-space: nowrap; }
-.stock-tab-price .total-insight { font-size: 0.65rem; white-space: nowrap; justify-content: flex-end; }
+.stock-tab-price :is(p, .total-insight) { font-size: 0.75rem; white-space: nowrap; }
+.stock-tab-price .total-insight { justify-content: flex-end; }
 .stock-tab-price .total-insight span { font-size: inherit; }
 #tabs { position: relative; overflow: clip !important; contain: paint; }
 #stock-tabs, #player-tabs { position: absolute; inset: 0; min-width: 0; }
@@ -374,7 +374,6 @@ button.nav-link { cursor: pointer; }
 @media (max-width: 991.98px) {
     #tabs .stock-tab-price { display: none; }
     .stock-mobile-price { display: flex; padding-bottom: 0.75rem; }
-    #game-stock-info .stock-mobile-price p { font-size: 1rem; }
     .stock-mobile-price .trade-stock-summary { min-block-size: 3rem; gap: 0.5rem; }
     .stock-mobile-price .trade-stock-summary > :first-child > div { flex: 0 0 30px; }
     .stock-mobile-price .trade-stock-summary img.img-primary { display: block; block-size: 2.25rem; object-fit: contain; }
