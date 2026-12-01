@@ -7,6 +7,7 @@ import { netWorth } from "../library";
 import { addOpponentMilestones, marketMilestones } from "./achievementHistory";
 import { interactionStrategies } from "./achievementInteractions";
 import { finishingStrategies, positionStrategies } from "./achievementStrategies";
+import { boardroomDoubles } from "./boardroomDouble";
 
 export async function loadGameHistory(context: QueryContext, game: Document_<"games">, includeOpponentTrades = true)
 {
@@ -18,13 +19,15 @@ export async function loadGameHistory(context: QueryContext, game: Document_<"ga
         context.db.query("players").withIndex("by_game", (q) => q.eq("gameId", game._id)).collect(),
     ]);
 
-    return { actions, periods, seats };
+    const doubleChairs = boardroomDoubles(seats, game.tradeHistoryStart === 0 ? actions : undefined);
+
+    return { actions, periods, seats, doubleChairs };
 }
 
 type GameHistory = Awaited<ReturnType<typeof loadGameHistory>>;
 
 export async function gamePerformance(context: QueryContext, game: Document_<"games">, seat: Document_<"players">,
-    history?: GameHistory)
+    history?: GameHistory, boardroomDouble = false)
 {
     const finished = game.status === "finished";
     const [actions, feed] = await Promise.all([
@@ -141,7 +144,8 @@ export async function gamePerformance(context: QueryContext, game: Document_<"ga
 
     const facts: AchievementFacts = { buys, sells, bought, largestBuy, stocks: [...purchases.entries()]
         .map(([key, count]) => ({ key, purchases: count })), cashCard, rightsBought, rightsOpened, debenture,
-    director, chaired: chaired.size, bestPeriodReturn, rank, wasLast, milestones,
+    director, chaired: chaired.size, boardroomDouble: boardroomDouble || (history?.doubleChairs.has(seat._id) ?? false),
+    bestPeriodReturn, rank, wasLast, milestones,
     finalReturn: finalWorth === null ? null : finalWorth / openingCash };
 
     return { earned: achievements.filter(({ earned }) => earned(facts)).map(({ id }) => id),
