@@ -9,15 +9,17 @@ interface StockWorthChange {
     quote?: { before: number; after: number };
 }
 
-interface StockRevealPoint {
-    worth: Worth;
-    stockMoves: Record<string, StockWorthChange>;
+interface StockReveal {
+    playerId: string;
+    stock?: Board["stocks"][number];
+    changes: number[];
+    prices?: number[];
 }
 
 export interface PortfolioPoint {
     round: number;
     worth: Worth;
-    stockMoves?: Record<string, StockWorthChange>;
+    stockMoves?: Record<string, StockWorthChange[]>;
 }
 
 type TradePlayerId = (trade: ChartTrade, players: Player[]) => string | undefined;
@@ -66,6 +68,17 @@ function impliedShares(worthChange: number, priceChange: number)
         ? quantity : undefined;
 }
 
+function interpolate(values: number[], progress: number)
+{
+    const index = progress * (values.length - 1);
+    const start = values[Math.floor(index)];
+    const end = values[Math.ceil(index)];
+
+    return start + (end - start) * (index % 1);
+}
+
+const roundMoney = (value: number) => Math.round(value * 100) / 100;
+
 export function portfolioReveals(board: Board, tradePlayerId: TradePlayerId, revealStart: number)
 {
     const stocks = new Map(board.stocks.map((stock) => [stock.key, stock]));
@@ -73,13 +86,12 @@ export function portfolioReveals(board: Board, tradePlayerId: TradePlayerId, rev
     const pricesByRound = new Map(board.game.priceHistory?.map((entry) => [entry.period, entry]));
     const legacyShares = historicalHoldings(board, tradePlayerId);
 
-    return (round: number, snapshot?: ReadonlyMap<string, SettlementEntry>) =>
+    return (round: number, openingWorth: Worth, snapshot?: ReadonlyMap<string, SettlementEntry>): PortfolioPoint[] =>
     {
         const period = round - 1;
-        const rows: StockRevealPoint[] = [];
+        const reveals: StockReveal[] = [];
         const entries = [...snapshot?.values() ?? []];
-        const stageLengths = entries.map(({ stockValues }) => stockValues?.length ?? 0);
-        const stageCount = Math.max(0, ...stageLengths);
+        const stageCount = Math.max(0, ...entries.map(({ stockValues }) => stockValues?.length ?? 0));
         const market = pricesByRound.get(round);
         const stockQuotes = entries.find((entry) => entry.stockQuotes?.length)?.stockQuotes;
         for (let stage = 0; stage < stageCount; stage++)
@@ -90,63 +102,86 @@ export function portfolioReveals(board: Board, tradePlayerId: TradePlayerId, rev
             const cardPrices = market?.steps?.find((step) => step.stockKey === stockKey)?.values ?? [];
             const marketOpen = pricesByRound.get(period)?.prices.find((price) => price.stockKey === stockKey)?.value;
             const marketClose = market?.prices.find((price) => price.stockKey === stockKey)?.value;
-            const cardCount = Math.max(1, cardPrices.length);
-            const points = Array.from({ length: cardCount }, (): StockRevealPoint => ({ worth: {}, stockMoves: {} }));
-            let changed = false;
-            for (const player of board.players)
+            for (const [playerId, entry] of snapshot ?? [])
             {
-                const entry = snapshot?.get(player._id);
-                const opening = stage === 0 ? entry?.before : entry?.stockValues?.[stage - 1];
-                const closing = entry?.stockValues?.[stage];
-                const quote = entry?.stockQuotes?.[stage];
+                const opening = stage === 0 ? entry.before : entry.stockValues?.[stage - 1];
+                const closing = entry.stockValues?.[stage];
+                if (opening === undefined || closing === undefined)
+                {
+                    continue;
+                }
+
+                const quote = entry.stockQuotes?.[stage];
                 const before = quote?.before ?? marketOpen;
                 const after = quote?.after ?? marketClose;
                 const frozen = quote?.frozen ?? (after !== marketClose);
-                let previousWorth = opening;
-                let previousPrice = before;
-                let quantity = quote?.quantity;
-                if (cardCount > 1 && !frozen && quantity === undefined && stock
-                  && opening !== undefined && closing !== undefined && before !== undefined && after !== undefined)
+                const change = closing - opening;
+                let prices = before === undefined || after === undefined ? undefined : [before, after];
+                let changes = [0, change];
+                if (cardPrices.length > 1 && !frozen && before !== undefined && after !== undefined)
                 {
-                    quantity = impliedShares(closing - opening, after - before)
-                      ?? (before === after ? legacyShares(player, stock.key, round) : undefined);
-                }
-
-                for (const [index, point] of points.entries())
-                {
-                    const lastCard = index === cardCount - 1;
-                    const price = lastCard ? after : (frozen || quantity === undefined ? before : cardPrices[index]);
-                    const change = before === undefined || price === undefined || quantity === undefined
-                        ? 0 : quantity * (price - before);
-                    const previewWorth = opening === undefined ? undefined : opening + change;
-                    const worth = lastCard ? closing : previewWorth;
-
-                    point.worth[player._id] = worth;
-                    changed ||= worth !== previousWorth;
-
-                    if (stock && worth !== undefined && previousWorth !== undefined && worth !== previousWorth)
+                    const player = board.players.find(({ _id }) => _id === playerId);
+                    const quantity = quote?.quantity ?? impliedShares(change, after - before)
+                      ?? (before === after && stock && player ? legacyShares(player, stock.key, round) : undefined);
+                    if (quantity !== undefined)
                     {
-                        point.stockMoves[player._id] = {
-                            stock, change: worth - previousWorth,
-                            quote: previousPrice === undefined || price === undefined ? undefined
-                                : { before: previousPrice, after: price },
-                        };
+                        const intermediate = cardPrices.slice(0, -1);
+
+                        prices = [before, ...intermediate, after];
+                        changes = [0, ...intermediate.map((price) => quantity * (price - before)), change];
                     }
-
-                    previousWorth = worth;
-                    previousPrice = price;
                 }
-            }
 
-            if (changed)
-            {
-                rows.push(...points);
+                if (changes.some((value) => roundMoney(value) !== 0))
+                {
+                    reveals.push({ stock, playerId, changes, prices });
+                }
             }
         }
 
-        // Give each card the same horizontal space and reserve the last slot for settlement cash.
-        return rows.map((point, index) => ({ ...point,
-            round: period + revealStart + (1 - revealStart) * (index + 1) / (rows.length + 1),
-        }));
+        // Sample at every stock's card endpoint. Between endpoints, interpolate each stock on its own timeline.
+        const stops = new Set<number>();
+        for (const { changes } of reveals)
+        {
+            for (let index = 1; index < changes.length; index++)
+            {
+                stops.add(index / (changes.length - 1));
+            }
+        }
+
+        const progress = [0, ...Array.from(stops).sort((a, b) => a - b)];
+
+        return progress.slice(1).map((position, index) =>
+        {
+            const previous = progress[index];
+            const worth = { ...openingWorth };
+            const stockMoves: Record<string, StockWorthChange[]> = {};
+            for (const { stock, playerId, changes, prices } of reveals)
+            {
+                const opening = worth[playerId];
+                if (opening === undefined)
+                {
+                    continue;
+                }
+
+                const currentChange = roundMoney(interpolate(changes, position));
+                const change = roundMoney(currentChange - roundMoney(interpolate(changes, previous)));
+
+                worth[playerId] = roundMoney(opening + currentChange);
+
+                if (stock && change)
+                {
+                    const moves = stockMoves[playerId] ?? [];
+
+                    moves.push({ stock, change, quote: prices && {
+                        before: interpolate(prices, previous), after: interpolate(prices, position),
+                    } });
+                    stockMoves[playerId] = moves;
+                }
+            }
+
+            return { round: position === 1 ? round : period + revealStart + (1 - revealStart) * position,
+                worth, stockMoves };
+        });
     };
 }

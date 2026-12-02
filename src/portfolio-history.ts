@@ -157,11 +157,14 @@ export function portfolioHistory(board: Board)
             rows.push({ round: period + revealStart, worth: beforeSettlement });
         }
 
-        rows.push(...reveals(round, snapshot));
+        const revealRows = reveals(round, beforeSettlement, snapshot);
+        const finalReveal = revealRows.pop();
+
+        rows.push(...revealRows);
 
         const worth = Object.fromEntries(board.players.map(({ _id, netWorth }) =>
             [_id, round === lastRound ? netWorth : snapshot?.get(_id)?.value]));
-        const boundary = { round, worth };
+        const boundary = { round, worth, stockMoves: finalReveal?.stockMoves };
 
         boundaries.push(boundary);
         rows.push(boundary);
