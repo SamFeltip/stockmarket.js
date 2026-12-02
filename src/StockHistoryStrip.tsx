@@ -31,7 +31,8 @@ function HistoryCard({ game, stock, selected, onSelect, trades, tabbable }: {
                 {([["Starting value", history.start], ["Max value", history.max], ["Min value", history.min]] as const).map(([label, value]) => (
                     <span key={label}>
                         <strong>{`£${value.toFixed(2)}`}</strong>
-                        <small>{label}</small>
+                        <small className="history-stat-label">{label}</small>
+                        <small className="history-stat-short-label">{label.split(" ", 1)[0]}</small>
                     </span>
                 ))}
             </span>

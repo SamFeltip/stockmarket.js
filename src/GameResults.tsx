@@ -2,11 +2,19 @@ import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { netWorthLabel } from "./portfolio-history";
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
+import { SignOutIcon } from "./SignOutIcon";
 import { StockHistoryStrip } from "./StockHistoryStrip";
 import type { Board } from "./display-types";
 import "./game-results.css";
 
 const StockPriceChart = lazy(() => import("./StockPriceChart"));
+
+const backLabel = (
+    <>
+        <span className="results-back-label">Go Back</span>
+        <span className="results-back-icon"><SignOutIcon /></span>
+    </>
+);
 
 type ResultsSelection = { playerId: string } | { stockKey: number } | null;
 
@@ -87,7 +95,13 @@ export function GameResults({ board, onBack }: { board: Board; onBack?: () => vo
                 stockKey={stockKey}
                 onSelect={(key) => setSelection({ stockKey: key })}
             />
-            <footer className="results-footer">{onBack ? <button className="btn btn-primary" onClick={onBack}>Go Back</button> : <Link className="btn btn-primary" to="/">Go Back</Link>}</footer>
+            <footer className="results-footer">
+                {onBack ? (
+                    <button type="button" className="btn btn-primary results-back" aria-label="Go Back" onClick={onBack}>{backLabel}</button>
+                ) : (
+                    <Link className="btn btn-primary results-back" aria-label="Go Back" to="/">{backLabel}</Link>
+                )}
+            </footer>
         </div>
     );
 }
