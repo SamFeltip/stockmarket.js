@@ -12,6 +12,7 @@ import { resolveTradeDraft, stepShares, type TradeDraft } from "./trades";
 import { GameMetrics } from "./GameMetrics";
 import { DecisionPortfolios } from "./DecisionPortfolios";
 import { NetWorthNumber } from "./RoundWealth";
+import { RolePortrait } from "./RolePortrait";
 import { money, useAction } from "./shared";
 import "./share-suspended.css";
 import "./rights-issue.css";
@@ -101,7 +102,11 @@ export function RightsIssue({ board, playerId, spectator = false, onDecision }: 
 
                                 return (
                                     <div key={item.playerId} className={item.playerId === current._id ? "is-current" : ""}>
-                                        <img src={player.profileRoot} alt="" className="rounded" />
+                                        <RolePortrait
+                                            name={player.name}
+                                            profileRoot={player.profileRoot}
+                                            role={player.roles?.find((role) => role.stockKey === stock.key)?.role}
+                                        />
                                         <strong>{item.playerId === playerId ? "You" : player.name}</strong>
                                         <NetWorthNumber value={held} shares initialValue={item.held} />
                                         <span>stocks</span>

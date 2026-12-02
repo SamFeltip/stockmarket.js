@@ -59,15 +59,13 @@ export function PortfolioTable({ stocks, players, activePlayerId, compact = fals
 
                             return (
                                 <td key={stock.key}>
-                                    {animateStockKey === stock.key ? (
-                                        <NetWorthNumber value={quantity} shares compact />
-                                    ) : (
-                                        <CompanyHolding
-                                            quantity={count(quantity)}
-                                            role={player.roles?.find((role) => role.stockKey === stock.key)?.role}
-                                            company={stock.name}
-                                        />
-                                    )}
+                                    <CompanyHolding
+                                        quantity={animateStockKey === stock.key
+                                            ? <NetWorthNumber value={quantity} shares compact />
+                                            : count(quantity)}
+                                        role={player.roles?.find((role) => role.stockKey === stock.key)?.role}
+                                        company={stock.name}
+                                    />
                                 </td>
                             );
                         })}

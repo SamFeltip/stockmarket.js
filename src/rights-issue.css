@@ -21,7 +21,8 @@
 .rights-waiting p { max-width: 28rem; }
 .rights-holders { width: 100%; display: flex; justify-content: space-evenly; gap: 0.5rem; padding: 0.25rem; color: white; overflow-x: auto; }
 .rights-holders > div { display: flex; flex-direction: column; align-items: center; min-width: 5rem; max-width: 7rem; flex: 1; padding: 0.5rem; border-radius: 0.5rem; font-size: 0.9rem; }
-.rights-holders img { width: clamp(3rem, 16vw, 4.5rem); height: clamp(3rem, 16vw, 4.5rem); object-fit: cover; margin-bottom: 0.4rem; }
+.rights-holders .role-portrait { margin-bottom: 0.4rem; }
+.rights-holders .investor-photo { width: clamp(3rem, 16vw, 4.5rem); height: clamp(3rem, 16vw, 4.5rem); border-radius: 0.375rem; object-fit: cover; }
 .rights-holders .is-current { background: var(--panel-bg, white); color: var(--panel-text, #111); }
 .rights-holders .net-worth-number { font-size: 1rem; }
 .rights-holders strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -123,12 +124,9 @@
         padding: 0.25rem;
         font-size: 0.7rem;
     }
-    .rights-screen:not(.rights-spectator) .rights-holders img {
-        grid-row: span 3;
-        width: 2rem;
-        height: 2rem;
-        margin: 0;
-    }
+    .rights-holders .role-portrait { grid-row: span 3; margin: 0; }
+    .rights-holders .investor-photo { width: 2rem; height: 2rem; }
+    .rights-holders .role-portrait .company-role-badge { width: 1rem; height: 1rem; top: -0.2rem; left: -0.2rem; }
     .rights-screen:not(.rights-spectator) .rights-holders .net-worth-number { font-size: 0.75rem; }
     .rights-screen:not(.rights-spectator) .rights-holders > div { max-width: 9rem; }
 }
@@ -146,7 +144,7 @@
     .rights-own .rights-progress .game-metric-value strong { font-size: 1rem; }
     .rights-own .rights-progress small { font-size: 0.6rem; }
     .rights-own .rights-holders > div > span:last-child { display: none; }
-    .rights-own .rights-holders img { grid-row: span 2; }
+    .rights-own .rights-holders .role-portrait { grid-row: span 2; }
 }
 @media (max-height: 575px) and (min-width: 576px) {
     .rights-own .rights-holders > div { line-height: 1.1; }
