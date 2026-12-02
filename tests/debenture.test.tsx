@@ -26,7 +26,9 @@ it("retains unused debentures privately across deals and removes their physical 
     const opponent = await bob.query(api.board.get, { code: "test" });
 
     expect(opponent.insights.some((card) => card._id === insightId)).toBe(false);
-    const html = renderToStaticMarkup(<ConvexProvider client={client}><PlayerDock board={board} /></ConvexProvider>);
+    const html = renderToStaticMarkup(
+        <ConvexProvider client={client}><PlayerDock board={{ ...board, insights: [retained] }} /></ConvexProvider>,
+    );
 
     expect(html).toContain(`data-bs-target="#chance-card-${insightId}"`);
     expect(html).toContain("Choose one bankrupt company and sell all your stocks at the opening price");
@@ -47,11 +49,8 @@ it("retains unused debentures privately across deals and removes their physical 
 it("labels a fresh Debenture only when another period follows", async () =>
 {
     const { board, insightId } = await bankruptGame();
-    const freshBoard = {
-        ...board,
-        insights: board.insights.map((card) =>
-            card._id === insightId ? { ...card, period: board.game.currentPeriod } : card),
-    };
+    const card = board.insights.find((insight) => insight._id === insightId)!;
+    const freshBoard = { ...board, insights: [{ ...card, period: board.game.currentPeriod }] };
     const html = renderToStaticMarkup(
         <ConvexProvider client={client}><PlayerDock board={freshBoard} /></ConvexProvider>,
     );
