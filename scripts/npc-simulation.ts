@@ -24,7 +24,8 @@ export async function simulate(seed: number, profile: NpcProfile, heldOut: boole
 {
     const seats = 4 + (seed % 3);
     const environment = await GameEnvironment.create({ seed, players: seats, periods: 6 + (seed % 5) });
-    const next = random(`proxy:${seed}`);
+    // Keep the deal seed out of the policy inputs.
+    const next = random(`proxy:${seats}`);
     const assignment = shuffled(roster.filter((item) => item.id !== profile.personality), random(`roster:${seed}`));
     const profiles: (NpcProfile | undefined)[] = [profile, undefined,
         ...assignment.slice(0, seats - 2).map((item) => ({ personality: item.id }))];
@@ -50,9 +51,9 @@ export async function simulate(seed: number, profile: NpcProfile, heldOut: boole
         const memory = memories.get(decision.playerId) ?? emptyMemory();
         const started = performance.now();
         const selected = npcAction(decision, actorProfile ?? { personality: "frankie" },
-            memory, `decision:${seed}:${decision.token}`);
+            memory, `decision:${input.period}:${input.turn}:${decision.playerId}`);
         const elapsed = performance.now() - started;
-        const action = !actorProfile && decision.phase === "trading" ? proxy(input, seed % 3, next) : selected.action;
+        const action = !actorProfile && decision.phase === "trading" ? proxy(input, seats - 4, next) : selected.action;
         const events = input.events;
         if (decision.phase === "trading")
         {

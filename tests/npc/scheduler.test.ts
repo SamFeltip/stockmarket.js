@@ -4,7 +4,7 @@ import { api, internal } from "../../convex/_generated/api";
 import { setup } from "../game-setup";
 import { buildNpcObservation } from "../../convex/npc/observation";
 import { actionAnimationMs } from "../../shared/presentation";
-import { decide, emptyMemory } from "../../packages/npc-engine/src";
+import { decide, emptyMemory, roster } from "../../packages/npc-engine/src";
 
 beforeEach(() =>
 {
@@ -142,10 +142,13 @@ describe("NPC scheduler and privacy", () =>
         expect(trace.action).toEqual({ kind: "pass" });
         expect(trace.diagnostic).toContain("Recovery fallback");
     });
-    it("is invariant to opponents' private hands and never exposes private engine state", async () =>
+    const testPrivacy = it.each(["classic", "frantic", "tech"] as const);
+
+    testPrivacy("keeps opponents' private hands and engine state hidden in %s", async (pack) =>
     {
         const { t, sam } = await setup(5, 1);
 
+        await sam.mutation(api.games.setPack, { code: "test", pack });
         await sam.mutation(api.npc.lobby.add, { code: "test", required: true });
         await sam.mutation(api.games.start, { code: "test" });
         const board = await sam.query(api.board.get, { code: "test" });
@@ -168,19 +171,27 @@ describe("NPC scheduler and privacy", () =>
                     q.eq("playerId", board.player._id).eq("period", 0),
                 )
                 .collect();
+
+            expect(opponentCards.length).toBeGreaterThan(0);
+
             for (const card of opponentCards)
             {
-                await context.db.patch(card._id, { value: card.value + 999 });
+                await context.db.patch(card._id, { value: card.value + 999, catalogCardId: `private:${card._id}` });
             }
         });
         const after = await observe();
 
         expect(after).toEqual(before);
-        const profile = { personality: "morgan" } as const;
 
-        expect(decide(before, profile, emptyMemory(), "fair")).toEqual(
-            decide(after, profile, emptyMemory(), "fair"),
-        );
+        for (const { id: personality } of roster)
+        {
+            const profile = { personality };
+
+            expect(decide(after, profile, emptyMemory(), "fair"), personality).toEqual(
+                decide(before, profile, emptyMemory(), "fair"),
+            );
+        }
+
         const publicBoard = JSON.stringify(await sam.query(api.board.get, { code: "test" }));
         for (const secret of [
             "rosterSeed",
@@ -195,7 +206,8 @@ describe("NPC scheduler and privacy", () =>
             expect(publicBoard).not.toContain(`"${secret}"`);
         }
 
-        expect(board.insights).toHaveLength(10);
+        expect(board.insights.length).toBeGreaterThan(0);
+        expect(board.insights.every((card) => card.playerId === board.player._id)).toBe(true);
     });
     it("rejects a missing tradable deck stock before an NPC game starts", async () =>
     {
