@@ -4,6 +4,8 @@ import { setup } from "../game-setup";
 import { buildNpcObservation } from "../../convex/npc/observation";
 import { decide, emptyMemory, roster } from "../../../stockmarket-shared/src/packages/npc-engine/src";
 import { prepareNpcState, decideNpcTurn, fallbackNpcTurn, createNpcGameConfig } from "../../../stockmarket-shared/src/npc";
+import { suspensionFixture } from "../suspension-setup";
+import { previewRound } from "../../src/round-preview";
 import { observation } from "./fixtures";
 
 beforeEach(() => vi.useFakeTimers());
@@ -71,4 +73,47 @@ it("continues existing serialized memories and preserves state validation and fa
         expect(() => decideNpcTurn({ observation: input, profile }, state, "next", versions))
             .toThrow("Unsupported pinned engine version");
     }
+});
+
+const defensiveSuspensionTest = it.each([
+    { personality: "jamie", suspended: [12] },
+    { personality: "jane", suspended: [12] },
+    { personality: "sophie", suspended: [12] },
+    { personality: "frankie", suspended: [] },
+] as const);
+
+defensiveSuspensionTest("$personality handles a rival's rising stock when holding only cash", async ({ personality, suspended }) =>
+{
+    const { t, sam, board, bobCard } = await suspensionFixture();
+    const [rival, owner, ...otherPlayers] = board.players;
+    const opening = board.game.prices.find(({ stockKey }) => stockKey === 12)!.value;
+
+    await t.run(async (context) =>
+    {
+        await context.db.patch(owner._id, {
+            controller: { kind: "npc", personality }, userId: undefined, cash: 20_000, holdings: [],
+        });
+        await context.db.patch(rival._id, {
+            cash: 21_000 - opening * 2000, holdings: [{ stockKey: 12, quantity: 2000 }],
+        });
+
+        for (const player of otherPlayers)
+        {
+            await context.db.patch(player._id, { cash: 10_000, holdings: [] });
+        }
+    });
+
+    const before = await sam.query(api.board.get, { code: "test" });
+
+    expect(previewRound(before, before.insights, []).players.find((player) => player._id === owner._id)?.ranking)
+        .toBe(2);
+    await sam.mutation(api.rounds.beginSuspensions, { code: "test", expectedPeriod: 1 });
+    await t.mutation(internal.npc.suspensions.run, { gameId: board.game._id, insightId: bobCard });
+    const after = await sam.query(api.board.get, { code: "test" });
+
+    const preview = previewRound(after, after.insights, after.game.suspended);
+
+    expect(after.game.suspended).toEqual(suspended);
+    expect(preview.players.find((player) => player._id === owner._id)?.ranking).toBe(suspended.length > 0 ? 1 : 2);
+    expect(after.insights.find((card) => card._id === bobCard)).toMatchObject({ used: true, resolved: true });
 });
