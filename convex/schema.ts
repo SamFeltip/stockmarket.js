@@ -121,6 +121,7 @@ export default defineSchema({
             stockValues: v.optional(v.array(v.number())),
             stockQuotes: v.optional(v.array(v.object({
                 stockKey: v.number(), before: v.number(), after: v.number(),
+                quantity: v.optional(v.number()), frozen: v.optional(v.boolean()),
             }))) }))),
     }).index("by_game_period", ["gameId", "period"]),
     npcGameConfigs: defineTable({ gameId: v.id("games"), queue: v.array(personalityValidator),
