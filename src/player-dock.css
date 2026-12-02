@@ -22,16 +22,16 @@
 .dock-cash { display: flex; flex-direction: column; align-items: center; align-self: end; }
 #player-dock .dock-cash-label { font-size: 0.7rem; line-height: 1; margin: 0.2rem 0 0.5rem; }
 #player-dock .dock-balance { display: block; color: #fff284; text-align: center; margin-bottom: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.dock-cash-insight { background: var(--panel-bg, white); width: 100%; padding: 0.35rem; gap: 0.2rem; max-width: 9rem; }
+.dock-cash-insight { background: white; width: 100%; padding: 0.35rem; gap: 0.2rem; max-width: 9rem; }
 #player-dock .dock-cash-insight .total-insight { font-size: 1.2rem; line-height: 1.2; }
 #player-dock .dock-cash-insight .total-insight span { font-size: inherit; }
 #player-dock .dock-cash-insight p { font-size: 1rem; margin: 0; }
 #player-dock .dock-powers h2 { margin: 0 0 0.25rem; color: #fff284; font-size: 0.75rem; font-weight: 400; }
 .dock-powers { align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
-.dock-power-cards { display: flex; flex: 1; align-items: stretch; gap: 1rem; overflow-x: auto; overscroll-behavior-x: contain; padding: 0 0.2rem; scrollbar-width: thin; scrollbar-color: var(--green-control-border, #70845b) var(--bs-body-bg, #0f2c12); }
+.dock-power-cards { display: flex; flex: 1; align-items: stretch; gap: 1rem; overflow-x: auto; overscroll-behavior-x: contain; padding: 0 0.2rem; scrollbar-width: thin; scrollbar-color: #70845b #0f2c12; }
 .dock-power-cards:focus-visible { outline: 2px solid #fff284; outline-offset: 2px; }
-.dock-power-card { flex: 0 0 16rem; display: flex; align-items: center; gap: 1rem; min-height: 4.5rem; padding: 0.5rem 1rem; border: 1px solid var(--green-control-border, #70845b); border-radius: 0.375rem; background: var(--bs-body-bg, #0f2c12); color: white; text-align: left; }
-.dock-power-card:hover { background: var(--green-hover, #304f24); border-color: #fff284; }
+.dock-power-card { flex: 0 0 16rem; display: flex; align-items: center; gap: 1rem; min-height: 4.5rem; padding: 0.5rem 1rem; border: 1px solid #70845b; border-radius: 0.375rem; background: #0f2c12; color: white; text-align: left; }
+.dock-power-card:hover { background: #304f24; border-color: #fff284; }
 .dock-power-card:focus-visible { outline: 2px solid #fff284; outline-offset: 3px; }
 #player-dock .dock-power-icon { flex-shrink: 0; color: #fff284; font-size: 2rem; line-height: 1; }
 .dock-power-copy { display: flex; flex-direction: column; gap: 0.25rem; }
@@ -55,9 +55,9 @@
     #player-dock .dock-cash-label { font-size: 0.6rem; margin: 0.1rem 0 0.4rem; }
     #player-dock .dock-cash-insight { background: transparent; border: 0; padding: 0; width: auto; }
     #player-dock .dock-cash-insight p, #player-dock .dock-powers h2 { display: none; }
-    #player-dock .dock-cash-insight .total-insight { padding: 0.3rem 0.5rem; border-radius: 0.375rem; font-size: 1.1rem; background: var(--panel-bg, white); color: var(--panel-success, #198754) !important; }
-    #player-dock .dock-cash-insight .text-danger { background: var(--panel-bg, white); color: var(--panel-danger, #dc3545) !important; }
-    #player-dock .dock-cash-insight .text-secondary { background: var(--panel-bg, white); color: var(--panel-muted, #6c757d) !important; }
+    #player-dock .dock-cash-insight .total-insight { padding: 0.3rem 0.5rem; border-radius: 0.375rem; font-size: 1.1rem; background: white; color: #198754 !important; }
+    #player-dock .dock-cash-insight .text-danger { background: white; color: #dc3545 !important; }
+    #player-dock .dock-cash-insight .text-secondary { background: white; color: #6c757d !important; }
     #player-dock .dock-empty-cards p { font-size: 0.75rem; line-height: 1.3; }
     #player-dock .dock-empty-cards p:first-child { font-size: 0.9rem; }
     .dock-power-cards { gap: 0.5rem; }
@@ -97,16 +97,16 @@ body:has(#player-dock) { overflow: hidden; }
 .modal.trade-dialog .modal-body.loan-detail { align-content: start; justify-content: stretch; overflow: auto; }
 
 .debenture-stock-list { display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.25rem 0.25rem 0.75rem; min-width: 0; }
-.debenture-empty { display: grid; place-items: center; flex: 0 0 9rem; min-height: 9rem; padding: 0.75rem; border-radius: 0.5rem; background: var(--panel-inset, #eee); color: var(--panel-muted, #636b66); text-align: center; font-size: 0.95rem; }
-.debenture-stock { position: relative; display: flex; flex: 0 0 9rem; flex-direction: column; align-items: center; gap: 0.5rem; border: 2px solid var(--panel-border, #d4d9d2); border-radius: 0.5rem; padding: 0.75rem 0.5rem; background: var(--panel-bg, white); color: var(--panel-text, #111); cursor: pointer; text-align: center; }
-.debenture-stock.is-selected { border-color: var(--panel-success, #198754); background: var(--panel-selected, #f0f6eb); }
+.debenture-empty { display: grid; place-items: center; flex: 0 0 9rem; min-height: 9rem; padding: 0.75rem; border-radius: 0.5rem; background: #eee; color: #636b66; text-align: center; font-size: 0.95rem; }
+.debenture-stock { position: relative; display: flex; flex: 0 0 9rem; flex-direction: column; align-items: center; gap: 0.5rem; border: 2px solid #d4d9d2; border-radius: 0.5rem; padding: 0.75rem 0.5rem; background: white; color: #111; cursor: pointer; text-align: center; }
+.debenture-stock.is-selected { border-color: #198754; background: #f0f6eb; }
 .debenture-stock:has(input:focus-visible) { outline: 2px solid #198754; outline-offset: 2px; }
 .debenture-stock:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
 .debenture-stock-picture { display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; position: relative; }
 .debenture-stock-picture img { width: 100%; height: 100%; object-fit: contain; }
 .debenture-stock-check { position: absolute; top: 0.375rem; right: 0.375rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #198754; color: white; }
 .debenture-detail > h2 { font-weight: 600; }
-.debenture-detail > p { color: var(--panel-muted, #636b66); font-weight: 400; line-height: 1.45; }
+.debenture-detail > p { color: #636b66; font-weight: 400; line-height: 1.45; }
 .debenture-stock > span { font-size: 0.95rem; }
 .debenture-stock .debenture-stock-price, .debenture-stock .debenture-unavailable { font-size: 0.8rem; }
 
@@ -114,8 +114,8 @@ body:has(#player-dock) { overflow: hidden; }
 .government-loan-detail > h2 { font-size: 1.25rem; font-weight: 500; }
 .government-loan-content { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; text-align: center; padding-block: 1rem; }
 .government-loan-icon { width: 22rem; max-width: 100%; height: auto; aspect-ratio: 160 / 104; object-fit: contain; flex-shrink: 0; }
-.government-loan-content > h3 { font-size: 1.4rem; margin: 0; color: var(--panel-text, #111); }
-.government-loan-content > p { margin: 0; color: var(--panel-muted, #636b66); line-height: 1.45; }
+.government-loan-content > h3 { font-size: 1.4rem; margin: 0; color: #111; }
+.government-loan-content > p { margin: 0; color: #636b66; line-height: 1.45; }
 .government-loan-content > .government-loan-instructions { margin-top: 2rem; }
 @media (max-width: 991.98px) {
     .modal.trade-dialog .modal-body.government-loan-detail { min-height: 0; }

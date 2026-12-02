@@ -67,6 +67,6 @@
 
 #portfolio-history .results-chart {
     height: clamp(10rem, 26dvh, 17rem);
-    border: 1px solid var(--panel-control-border, #adb5aa);
+    border: 1px solid #adb5aa;
     border-radius: 0.35rem;
 }

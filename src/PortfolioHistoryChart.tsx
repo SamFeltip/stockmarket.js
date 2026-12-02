@@ -65,7 +65,7 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                 >
                     <LineChart data={rows} margin={margin} accessibilityLayer={false}>
                         <PeriodBands rounds={axisRounds} />
-                        <CartesianGrid strokeDasharray="2 3" vertical={false} stroke="var(--panel-border, #b8c1b7)" />
+                        <CartesianGrid strokeDasharray="2 3" vertical={false} stroke="#b8c1b7" />
                         <XAxis
                             dataKey="round"
                             type="number"
@@ -75,8 +75,8 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                             tickFormatter={(round: number) => round === 0 ? "Start" : String(round)}
                             tickLine={false}
                             axisLine={false}
-                            tick={{ fontSize: 10, fill: "var(--panel-muted, #666)" }}
-                            label={{ value: "Round", position: "insideBottom", fontSize: 11, fill: "var(--panel-muted, #666)" }}
+                            tick={{ fontSize: 10 }}
+                            label={{ value: "Round", position: "insideBottom", fontSize: 11 }}
                             height={39}
                         />
                         <YAxis
@@ -86,7 +86,7 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                             tickFormatter={(value: number) => axisMoney.format(value)}
                             tickLine={false}
                             axisLine={false}
-                            tick={{ fontSize: 10, fill: "var(--panel-muted, #666)" }}
+                            tick={{ fontSize: 10 }}
                         />
                         {lines.map((player) =>
                         {

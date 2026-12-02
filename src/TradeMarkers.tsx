@@ -82,7 +82,7 @@ export function TradeStack({ trades, x, y, layout }: {
             {([true, false] as const).map((buy) =>
             {
                 const side = trades.filter((trade) => (trade.quantity > 0) === buy);
-                const colour = buy ? "var(--panel-success, #198754)" : "var(--panel-danger, #c5283d)";
+                const colour = buy ? "#198754" : "#c5283d";
                 const direction = buy ? "buy" : "sell";
 
                 return side.map((trade, index) =>
