@@ -21,11 +21,14 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
 {
     const live = board.game.status !== "finished";
     const showPlayerNames = useMediaQuery("(min-width: 700px)");
-    const margin = live ? liveMargin : (showPlayerNames ? wideMargin : narrowMargin);
+    const shortLandscape = useMediaQuery("(orientation: landscape) and (min-width: 550px) and (max-height: 500px)");
+    const compact = !live && shortLandscape;
+    const standardMargin = live ? liveMargin : (showPlayerNames ? wideMargin : narrowMargin);
+    const margin = compact ? { ...standardMargin, top: 14, bottom: 0 } : standardMargin;
     const history = useMemo(() => portfolioHistory(board), [board]);
     const { rows, boundaries, axisRounds, complete } = history;
     const [{ width, height }, setChartSize] = useState({ width: 0, height: 0 });
-    const yPadding = Math.min(24, height / 10);
+    const yPadding = Math.min(compact ? 14 : 24, height / 10);
     const [activity, setTooltip] = useState<PortfolioActivity | null>(null);
     const tooltip = activity?.player._id === selectedId ? activity : null;
     const selected = players.find((player) => player._id === selectedId);
@@ -79,8 +82,8 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                             tickLine={false}
                             axisLine={false}
                             tick={{ fontSize: 10 }}
-                            label={{ value: "Round", position: "insideBottom", fontSize: 11 }}
-                            height={39}
+                            label={compact ? undefined : { value: "Round", position: "insideBottom", fontSize: 11 }}
+                            height={compact ? 22 : 39}
                         />
                         <YAxis
                             width={48}
