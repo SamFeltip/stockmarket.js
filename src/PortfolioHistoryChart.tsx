@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CartesianGrid, Curve, Line, LineChart, ResponsiveContainer, XAxis, YAxis, ZIndexLayer } from "recharts";
+import { CartesianGrid, Curve, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis, ZIndexLayer } from "recharts";
 import { PortfolioActivityTooltip, type PortfolioActivity } from "./PortfolioActivityTooltip";
 import { PortfolioAnnotations } from "./PortfolioAnnotations";
 import { PortfolioRoundTable } from "./PortfolioRoundTable";
@@ -66,6 +66,9 @@ export function PortfolioHistoryChart({ board, players, selectedId, onSelectPlay
                     <LineChart data={rows} margin={margin} accessibilityLayer={false}>
                         <PeriodBands rounds={axisRounds} />
                         <CartesianGrid strokeDasharray="2 3" vertical={false} stroke="#b8c1b7" />
+                        {boundaries.slice(1).map(({ round }) => (
+                            <ReferenceLine key={round} x={round} stroke="#929e91" strokeDasharray="4 4" zIndex={0} />
+                        ))}
                         <XAxis
                             dataKey="round"
                             type="number"
